@@ -18,4 +18,3 @@ versionCheckerGradlePlugin = { module = "io.github.ben-manes.versions:io.github.
 
 
 [plugins]
-kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
