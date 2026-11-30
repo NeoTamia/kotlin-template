@@ -81,7 +81,6 @@ This project is a template for Kotlin projects, pre-configured with common tools
 * [![kotlin][kotlin]][kotlin-url]
 * [![gradle][gradle]][gradle-url]
 * [![ktlint][ktlint]][ktlint-url]
-* [![shadow][shadow]][shadow-url]
 * [![git][git]][git-url]
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -185,7 +184,5 @@ Distributed under the MIT License. See [LICENSE][license-url] for more informati
 [gradle-url]: https://gradle.org/
 [ktlint]: https://img.shields.io/badge/ktlint-%23FF4081.svg?style=for-the-badge&logo=kotlin&logoColor=white
 [ktlint-url]: https://pinterest.github.io/ktlint/
-[shadow]: https://img.shields.io/badge/shadow-%23000000.svg?style=for-the-badge&logo=gradle&logoColor=white
-[shadow-url]: https://github.com/GradleUp/shadow-gradle-plugin
 [git]: https://img.shields.io/badge/git-%23F05032.svg?style=for-the-badge&logo=git&logoColor=white
 [git-url]: https://git-scm.com/

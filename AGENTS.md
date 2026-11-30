@@ -10,7 +10,13 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
   - Build logic and common configurations are in `buildSrc` (using the `neotamia-build` convention plugin).
 - **Tooling**:
   - Uses Gradle toolchains for JDK 21.
-  - Shadow plugin for fat JAR creation.
+  - Modules are published as plain libraries: the JAR produced by `tasks.jar` is the only
+    artifact, and `copyJars` copies it to `build/repo` for the CI. There is no shaded / fat JAR
+    and no `shadowRuntimeElements` variant: embedding or relocating dependencies is the
+    responsibility of the final consumer (application, mod, plugin).
+  - The Kotlin stdlib is declared as `implementation` by the convention plugin for every module
+    that ships Kotlin in `main`, so it is published as a runtime dependency and consumers do not
+    inherit a hidden requirement. A Java-only module does not get it on its `main` classpath.
   - Spotless for code formatting and linting.
 
 ## Development Rules
