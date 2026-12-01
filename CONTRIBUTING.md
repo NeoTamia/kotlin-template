@@ -288,9 +288,24 @@ If you want to build the project, clone the **main** or **dev** branch
 
 The artifacts will be available in the `build/libs` and `modules/*/build/libs` directories.
 
+#### Convention Plugins
+
+Build logic lives in `buildSrc` and is split per concern. Each module picks the plugins it needs in
+its own `plugins {}` block:
+
+| Plugin | Use it for |
+| --- | --- |
+| `neotamia-java` | A plain Java module. Also the shared base: coordinates, repositories, test setup, `spotless`, `copyJars`. |
+| `neotamia-kotlin` | A module with production Kotlin. Applies `kotlin("jvm")` before `neotamia-java` and declares the Kotlin stdlib as `implementation`. |
+| `neotamia-kotlin-tests` | A module whose tests are Kotlin and whose production code is Java. |
+| `neotamia-publish` | An opt-in Maven publication for that module. |
+
+The language support comes from the plugin, never from autodetection: `neotamia-java` and
+`neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
+
 #### Local JAR Repository
 
-The project allows modules to opt-in to copying their built JARs to a common local repository (at the root `build/repo` directory).
+The project allows modules to opt-in to copying their built JAR to a common local repository (at the root `build/repo` directory).
 This is useful for testing modules in other projects locally or to export built artifacts without publishing them to a remote repository.
 
 To enable this for a module, add the following to its `build.gradle.kts`:
@@ -299,21 +314,30 @@ To enable this for a module, add the following to its `build.gradle.kts`:
 extra["localJarRepo"] = true
 ```
 
-When enabled, running `./gradlew build` will automatically copy the module's JAR to the root `build/repo` directory.
+When enabled, running `./gradlew build` copies the module's plain JAR (the `tasks.jar` output, which is
+also the module's published artifact) to the root `build/repo` directory.
 
 ### Publishing
 
-The project supports publishing to a Maven repository. To enable publishing for a module, add the following to its `build.gradle.kts`:
+Publishing is opt-in and nothing is published by default. Without an opt-in, `./gradlew publish`
+would succeed while publishing nothing, so the build fails instead. To make a module publishable,
+apply `neotamia-publish` next to its language convention:
 
 ```kotlin
-extra["publish"] = true
+plugins {
+    id("neotamia-java")   // or id("neotamia-kotlin")
+    id("neotamia-publish")
+}
 ```
 
-When enabled, you can run the `publish` task:
+Then run the `publish` task:
 
 ```bash
 ./gradlew publish -Drepository.name=snapshots
 ```
+
+Running a publish task while no module applies `neotamia-publish` fails with a message that
+explains the opt-in above. `./gradlew build` is never affected.
 
 #### Publishing Configuration
 

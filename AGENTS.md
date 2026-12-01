@@ -7,16 +7,29 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
 - **Project Structure**: 
   - Modules are located in the `modules/` directory.
   - Core logic resides in `modules/core`.
-  - Build logic and common configurations are in `buildSrc` (using the `neotamia-build` convention plugin).
+  - Build logic lives in `buildSrc` as one convention plugin per concern, chosen by each module in
+    its `plugins {}` block:
+    - `neotamia-java` - plain Java module (the shared base: coordinates, repositories, test setup,
+      `spotless`, `copyJars`);
+    - `neotamia-kotlin` - module with production Kotlin. Applies `kotlin("jvm")` *before*
+      `neotamia-java` and declares the Kotlin stdlib as `implementation`, so it reaches the POM as a
+      runtime dependency;
+    - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
+      `checkNoKotlinInMain` task enforces;
+    - `neotamia-publish` - opt-in Maven publication.
+  - Kotlin is never autodetected: the language support comes from the plugin a module applies.
+    `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,
+    because such a file would either be ignored by `compileJava` or need a stdlib the convention
+    does not provide.
 - **Tooling**:
   - Uses Gradle toolchains for JDK 21.
-  - Modules are published as plain libraries: the JAR produced by `tasks.jar` is the only
-    artifact, and `copyJars` copies it to `build/repo` for the CI. There is no shaded / fat JAR
-    and no `shadowRuntimeElements` variant: embedding or relocating dependencies is the
-    responsibility of the final consumer (application, mod, plugin).
-  - The Kotlin stdlib is declared as `implementation` by the convention plugin for every module
-    that ships Kotlin in `main`, so it is published as a runtime dependency and consumers do not
-    inherit a hidden requirement. A Java-only module does not get it on its `main` classpath.
+  - Modules are published as plain libraries: `tasks.jar` plus the `sources` and `javadoc` JARs
+    produced by `withSourcesJar()` / `withJavadocJar()`, and `copyJars` copies the plain JAR to
+    `build/repo` for the CI. There is no shaded / fat JAR and no `shadowRuntimeElements` variant:
+    embedding or relocating dependencies is the responsibility of the final consumer (application,
+    mod, plugin).
+  - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
+    running a `publish` task while no module applies it fails with an explicit message.
   - Spotless for code formatting and linting.
 
 ## Development Rules

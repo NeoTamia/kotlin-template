@@ -1,5 +1,5 @@
 plugins {
-    id("neotamia-build")
+    id("neotamia-kotlin")
 }
 
 extra["localJarRepo"] = true
