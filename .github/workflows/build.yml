@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Publish a new release (default: to snapshots)'
+        description: 'Publish to the release repository instead of snapshots (only used when publishing is enabled)'
         required: false
         type: boolean
         default: false
@@ -48,5 +48,8 @@ jobs:
       # re-enable `release` below, which only selects the target repository of that same publish
       # step (`-Drepository.name=releases` instead of `snapshots`).
       publish: false
+      # `release` has no effect while `publish: false`: it only selects the target repository of the
+      # publish step above, which never runs. Re-enable it together with `publish`, it is what turns
+      # `-Drepository.name=snapshots` into `-Drepository.name=releases`.
       # release: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release == 'true' }}
     secrets: inherit

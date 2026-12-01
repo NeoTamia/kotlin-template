@@ -303,6 +303,11 @@ its own `plugins {}` block:
 The language support comes from the plugin, never from autodetection: `neotamia-java` and
 `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
 
+The Kotlin stdlib is declared as `implementation` by `neotamia-kotlin`, so it is published as a
+runtime dependency. A library whose runtime already provides it can opt out with
+`-Pneotamia.kotlin.stdlib=provided`, which is a build-wide Gradle property: Gradle only reads the
+root `gradle.properties`, so a `gradle.properties` placed in a module is ignored.
+
 #### Local JAR Repository
 
 The project allows modules to opt-in to copying their built JAR to a common local repository (at the root `build/repo` directory).
@@ -345,6 +350,20 @@ explains the opt-in above. `./gradlew build` is never affected.
 - **Credentials**: The publishing task requires credentials for the `neotamia` repository. These can be provided via:
     - Gradle properties: `neotamia<RepositoryName>Username` and `neotamia<RepositoryName>Password` (e.g., `neotamiaSnapshotsUsername`).
     - Environment variables: `MAVEN_USERNAME` and `MAVEN_PASSWORD`.
+
+### Migrating a generated project
+
+`template-sync` only updates the build logic: `modules/**` and `README.md` are excluded, so a sync
+bump reaches a generated repository without the module scripts and the README that go with it. The
+build then fails with `Plugin [id: '<slug>-build'] was not found`. Two manual steps remain, in each
+generated repository:
+
+1. Module build scripts still reference the old convention. Replace `id("<slug>-build")` with
+   `id("<slug>-java")` for a plain Java module or `id("<slug>-kotlin")` for a module with
+   production Kotlin (`<slug>-kotlin-tests` if only its tests are Kotlin).
+2. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
+
+Then run `./gradlew build` to confirm the project builds again.
 
 ### Testing
 

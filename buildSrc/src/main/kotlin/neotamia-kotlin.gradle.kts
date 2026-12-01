@@ -14,11 +14,10 @@ plugins {
 // `-Pneotamia.kotlin.stdlib=provided`, which keeps the stdlib off the published classpath and out of
 // the POM. Using that flag for a plain application makes the consumer fail with
 // `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless it provides the stdlib itself.
-// `-Pneotamia.kotlin.stdlib=provided`, or `-Dneotamia.kotlin.stdlib=provided` for symmetry with
-// the other `-D` switches of this build.
-val stdlibMode = providers.gradleProperty(KOTLIN_STDLIB_PROPERTY).orNull
-    ?: providers.systemProperty(KOTLIN_STDLIB_PROPERTY).orNull
-val stdlibProvided = stdlibMode == "provided"
+// The property is build-wide: Gradle only reads the root `gradle.properties` (and the one in
+// `GRADLE_USER_HOME`), so a `gradle.properties` placed in a module is ignored and no per-module
+// switch exists.
+val stdlibProvided = providers.gradleProperty(KOTLIN_STDLIB_PROPERTY).orNull == "provided"
 
 dependencies {
     if (stdlibProvided) {

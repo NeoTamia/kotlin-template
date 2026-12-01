@@ -21,7 +21,17 @@ jobs:
       - name: Check if already initialized
         id: check
         run: |
-          if grep -q "re.neotamia.kotlintemplate" buildSrc/src/main/kotlin/neotamia-java.gradle.kts; then
+          # The template package only exists in `TemplateCoordinates.kt`: it is the single
+          # string the setup rewrites, and therefore the marker that tells whether the setup
+          # already ran. Grepping another file would silently report an uninitialized project
+          # as initialized, and `workflow_dispatch` would then delete this workflow for good.
+          SETUP_FILE=buildSrc/src/main/kotlin/TemplateCoordinates.kt
+          if [ ! -f "$SETUP_FILE" ]; then
+            echo "::error::Cannot tell whether the project was initialized: $SETUP_FILE is"
+            echo "::error::missing. Restore the file from the template before running the setup."
+            exit 1
+          fi
+          if grep -q "re.neotamia.kotlintemplate" "$SETUP_FILE"; then
             echo "initialized=false" >> $GITHUB_OUTPUT
           else
             echo "initialized=true" >> $GITHUB_OUTPUT

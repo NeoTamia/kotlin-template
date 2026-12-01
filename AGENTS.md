@@ -16,13 +16,16 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
       runtime dependency;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
-    - `neotamia-kotlin` declares the stdlib as `implementation`, so it is published as a runtime
-      dependency. A library whose runtime already provides it (Fabric, NeoForge, a plugin that
-      embeds it) can opt out with `-Pneotamia.kotlin.stdlib=provided`: the stdlib then becomes
-      `compileOnly` + `testImplementation` and disappears from the POM. Never use it for an
-      application or a standalone library: consumers then fail with
-      `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
-    - `neotamia-publish` - opt-in Maven publication.
+  - **Kotlin stdlib**: `neotamia-kotlin` declares the stdlib as `implementation`, so it is
+    published as a runtime dependency and consumers need nothing extra. A library whose runtime
+    already provides it (Fabric, NeoForge, a plugin that embeds it) can opt out with
+    `-Pneotamia.kotlin.stdlib=provided`: the stdlib then becomes `compileOnly` +
+    `testImplementation` and disappears from the POM. It is a build-wide Gradle property: Gradle
+    only reads the root `gradle.properties` (and the one in `GRADLE_USER_HOME`), so a
+    `gradle.properties` placed in a module is ignored and there is no per-module switch. Never
+    use it for an application or a standalone library: consumers then fail with
+    `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
+  - `neotamia-publish` - opt-in Maven publication.
   - Kotlin is never autodetected: the language support comes from the plugin a module applies.
     `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,
     because such a file would either be ignored by `compileJava` or need a stdlib the convention
@@ -36,11 +39,15 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     mod, plugin).
   - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
     running a `publish` task while no module applies it fails with an explicit message.
-  - Spotless for code formatting and linting.
+  - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
+    `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and `palantirJavaFormat`;
+    Kotlin and the Gradle scripts (`*.gradle.kts`) get `ktlint`.
 
 ## Development Rules
 1. **Code Style**: 
-   - Strictly follow the styles enforced by Spotless (ktlint for Kotlin, Cleanthat for Java).
+   - Strictly follow the styles enforced by Spotless (`removeUnusedImports`, `cleanthat`,
+     `formatAnnotations` and `palantirJavaFormat` for Java, `ktlint` for Kotlin and
+     `*.gradle.kts`).
    - Always run `./gradlew spotlessApply` after any code modification.
    - Use Unix (LF) line endings.
 2. **Kotlin Best Practices**:
