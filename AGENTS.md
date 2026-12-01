@@ -3,7 +3,7 @@
 All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must follow these rules:
 
 ## Technical Context
-- **Stack**: Kotlin 2.3, Gradle, Multi-module project.
+- **Stack**: Kotlin 2.4, Gradle, Multi-module project.
 - **Project Structure**: 
   - Modules are located in the `modules/` directory.
   - Core logic resides in `modules/core`.
@@ -16,6 +16,12 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
       runtime dependency;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
+    - `neotamia-kotlin` declares the stdlib as `implementation`, so it is published as a runtime
+      dependency. A library whose runtime already provides it (Fabric, NeoForge, a plugin that
+      embeds it) can opt out with `-Pneotamia.kotlin.stdlib=provided`: the stdlib then becomes
+      `compileOnly` + `testImplementation` and disappears from the POM. Never use it for an
+      application or a standalone library: consumers then fail with
+      `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
     - `neotamia-publish` - opt-in Maven publication.
   - Kotlin is never autodetected: the language support comes from the plugin a module applies.
     `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,

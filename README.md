@@ -133,6 +133,34 @@ If you need to build the project, run:
 
 The artifacts will be available in the `build/libs` and `modules/*/build/libs` directories.
 
+### Kotlin stdlib
+
+Modules using the `neotamia-kotlin` convention declare the Kotlin stdlib as `implementation`, so it
+is published as a runtime dependency and consumers need nothing extra. If the environment already
+provides the stdlib (Fabric, NeoForge, a plugin embedding it), opt out with:
+
+```bash
+./gradlew build -Pneotamia.kotlin.stdlib=provided
+```
+
+The stdlib then becomes `compileOnly` + `testImplementation` and disappears from the published POM.
+Do not use it for an application or a standalone library: consumers then fail with
+`NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
+
+### Publishing
+
+Nothing is published by default. Apply `neotamia-publish` to the modules that must be, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Migrating a generated project
+
+`template-sync` only updates the build logic: `modules/**` is excluded, so two things stay manual.
+
+1. Module build scripts still reference the old convention. Replace `id("<slug>-build")` with
+   `id("<slug>-java")` for a plain Java module or `id("<slug>-kotlin")` for a module with
+   production Kotlin (`<slug>-kotlin-tests` if only its tests are Kotlin).
+2. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- CONTRIBUTING -->

@@ -2,12 +2,12 @@ import com.diffplug.spotless.LineEnding
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
-    // Plain Java library. Kotlin support is opt-in through `neotamia-kotlin` (production Kotlin)
-    // or `neotamia-kotlin-tests` (Kotlin in tests only), which both apply this convention.
+    // Plain Java module. Kotlin support is opt-in through `<prefix>-kotlin` (production Kotlin) or
+    // `<prefix>-kotlin-tests` (Kotlin in tests only), which both apply this convention.
     //
     // No Shadow here on purpose: these modules are published as ordinary libraries, so no fat JAR,
     // no `shadowRuntimeElements` variant and no bundled dependency. Embedding and relocating is the
-    // responsibility of the consumer. Publication is opt-in too, see `neotamia-publish`.
+    // responsibility of the consumer. Publication is opt-in too, see `<prefix>-publish`.
     `java-library`
     idea
     jacoco
@@ -15,17 +15,14 @@ plugins {
     id("io.github.ben-manes.versions")
 }
 
-val baseGroup = "re.neotamia.kotlintemplate"
 group = when {
-    project.path.startsWith(":modules:core") -> "$baseGroup.core"
-    else -> baseGroup
+    project.path.startsWith(":modules:core") -> "$TEMPLATE_GROUP.core"
+    else -> TEMPLATE_GROUP
 }
 version = findProperty("version")!!
 
-val moduleName = project.path.removePrefix(":modules").replace(":", "-")
-val baseName = if (moduleName == "-" || moduleName.isEmpty()) "kotlin-template" else "kotlin-template$moduleName"
 base {
-    archivesName.set(baseName)
+    archivesName.set(moduleBaseName(TEMPLATE_NAME, project.path, project.name))
 }
 
 repositories {
@@ -134,8 +131,8 @@ tasks.jacocoTestReport {
 }
 
 // A `.kt` file in a Java module is silently ignored by `compileJava` while still looking like part
-// of the build, so fail on it. `neotamia-kotlin` applies the Kotlin plugin before this convention
-// (see its own script) and `neotamia-kotlin-tests` registers the same check by itself.
+// of the build, so fail on it. `<prefix>-kotlin` applies the Kotlin plugin before this convention
+// (see its own script) and `<prefix>-kotlin-tests` registers the same check by itself.
 if (!plugins.hasPlugin("org.jetbrains.kotlin.jvm")) {
     registerNoKotlinInMainCheck()
 }
