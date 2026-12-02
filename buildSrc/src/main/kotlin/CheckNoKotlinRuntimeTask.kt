@@ -25,7 +25,7 @@ import org.gradle.api.tasks.TaskAction
  * stays configuration-cache compatible.
  */
 abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
-    /** Coordinates of the checked module, e.g. `re.neotamia.javatemplate.core:java-template-core`. */
+    /** Coordinates of the checked module, e.g. `re.neotamia.kotlintemplate.core:kotlin-template-core`. */
     @get:Input
     abstract val moduleCoordinates: Property<String>
 
