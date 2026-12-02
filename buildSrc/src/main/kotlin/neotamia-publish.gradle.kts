@@ -12,10 +12,26 @@ plugins {
 // No module may publish while another one leaks the Kotlin runtime, so every publication waits for
 // the aggregator of the root build script, which depends on every `checkNoKotlinRuntime` of the
 // build. It is registered there precisely because no single module can see the others.
-val buildWideKotlinRuntimeCheck = rootProject.tasks.named("checkNoKotlinRuntime")
+//
+// The lookup is tolerant on purpose: a generated repository may replace the root build script, and
+// `tasks.named()` would then fail at configuration time, before anything is published, with a
+// missing-task error that has nothing to do with the problem. When the aggregator is absent the
+// module keeps its own gate (`neotamia-kotlin-provided` makes its own publications wait for its own
+// check) and the build is told once, per module, why the check is not build-wide.
+val buildWideKotlinRuntimeCheck = rootProject.tasks.findByName("checkNoKotlinRuntime")
 
-tasks.withType<AbstractPublishToMaven>().configureEach {
-    dependsOn(buildWideKotlinRuntimeCheck)
+if (buildWideKotlinRuntimeCheck == null) {
+    logger.warn(
+        "{} applies {} but the root build script registers no `checkNoKotlinRuntime` aggregator: " +
+            "the Kotlin runtime check of this module still guards its own publications, but not the " +
+            "publications of the other modules of the build.",
+        project.path,
+        "neotamia-publish",
+    )
+} else {
+    tasks.withType<AbstractPublishToMaven>().configureEach {
+        dependsOn(buildWideKotlinRuntimeCheck)
+    }
 }
 
 // `components["java"]` only exists once the Java plugin is applied, so the publication is created
