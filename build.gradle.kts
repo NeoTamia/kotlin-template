@@ -25,7 +25,7 @@ tasks.register("checkNoKotlinRuntime") {
 // 3. Gradle only *assembles* `buildSrc`, it never checks it, so the tests of the build logic ran
 //    nowhere: `./gradlew build` was green with a broken reader. `check` now runs them in a nested
 //    build, which is the only way to reach another build from a build script.
-val buildSrcTest by tasks.registering(GradleBuild::class) {
+val buildSrcTest = tasks.register<GradleBuild>("buildSrcTest") {
     dir = file("buildSrc")
     buildName = "buildSrc-test"
     tasks = listOf("test")
