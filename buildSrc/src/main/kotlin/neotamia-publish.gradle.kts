@@ -13,25 +13,18 @@ plugins {
 // the aggregator of the root build script, which depends on every `checkNoKotlinRuntime` of the
 // build. It is registered there precisely because no single module can see the others.
 //
-// The lookup is tolerant on purpose: a generated repository may replace the root build script, and
-// `tasks.named()` would then fail at configuration time, before anything is published, with a
-// missing-task error that has nothing to do with the problem. When the aggregator is absent the
-// module keeps its own gate (`neotamia-kotlin-provided` makes its own publications wait for its own
-// check) and the build is told once, per module, why the check is not build-wide.
-val buildWideKotlinRuntimeCheck = rootProject.tasks.findByName("checkNoKotlinRuntime")
+// `matching {}` and not `named()`/`findByName()`: the collection is resolved when the task graph is
+// built, so a root script that forces this project to evaluate first (`evaluationDependsOn`) no
+// longer loses the gate, and a generated repository that replaced the root build script does not
+// turn a missing task into a configuration failure. When the aggregator is absent the collection is
+// simply empty and the module keeps its own gate (`neotamia-kotlin-provided` makes its own
+// publications wait for its own check); CONTRIBUTING.md asks generated repositories which replace the
+// root build script to keep the aggregator for the same reason.
+val buildWideKotlinRuntimeCheck =
+    rootProject.tasks.matching { task -> task.name == "checkNoKotlinRuntime" }
 
-if (buildWideKotlinRuntimeCheck == null) {
-    logger.warn(
-        "{} applies {} but the root build script registers no `checkNoKotlinRuntime` aggregator: " +
-            "the Kotlin runtime check of this module still guards its own publications, but not the " +
-            "publications of the other modules of the build.",
-        project.path,
-        "neotamia-publish",
-    )
-} else {
-    tasks.withType<AbstractPublishToMaven>().configureEach {
-        dependsOn(buildWideKotlinRuntimeCheck)
-    }
+tasks.withType<AbstractPublishToMaven>().configureEach {
+    dependsOn(buildWideKotlinRuntimeCheck)
 }
 
 // `components["java"]` only exists once the Java plugin is applied, so the publication is created
