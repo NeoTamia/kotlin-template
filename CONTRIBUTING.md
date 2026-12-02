@@ -293,9 +293,6 @@ The artifacts will be available in the `build/libs` and `modules/*/build/libs` d
 Build logic lives in `buildSrc` and is split per concern. Each module picks the plugins it needs in
 its own `plugins {}` block:
 
-The language support comes from the plugin, never from autodetection: `neotamia-java` and
-`neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
-
 | Module | Plugin | Use it for |
 | --- | --- | --- |
 | Plain Java | `neotamia-java` | The shared base: coordinates, repositories, test setup, `spotless`, `copyJars`. |
@@ -303,6 +300,9 @@ The language support comes from the plugin, never from autodetection: `neotamia-
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` | Applies `kotlin("jvm")` before `neotamia-java` and declares the stdlib as `implementation`, so it is published as a runtime dependency. |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` | Same Kotlin support, stdlib as `compileOnly` + `testImplementation`. |
 | — | `neotamia-publish` | An opt-in Maven publication for that module. |
+
+Language support comes from the plugin, never from autodetection: `neotamia-java` and
+`neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
 
 The two Kotlin conventions differ only by who provides the Kotlin runtime.
 `neotamia-kotlin-provided` is right for the extensions of a Java library, or for a Kotlin library
@@ -331,9 +331,10 @@ also the module's published artifact) to the root `build/repo` directory.
 
 ### Publishing
 
-Publishing is opt-in and nothing is published by default. Without an opt-in, `./gradlew publish`
-would succeed while publishing nothing, so the build fails instead. To make a module publishable,
-apply `neotamia-publish` next to its language convention:
+Publishing is opt-in and nothing is published by default: with no opt-in there is no `publish`
+task at all, so Gradle fails on its own with `Task 'publish' not found`. The build only adds a
+message on top of that, explaining the convention. To make a module publishable, apply
+`neotamia-publish` next to its language convention:
 
 ```kotlin
 plugins {
@@ -376,6 +377,22 @@ each generated repository:
    the module would silently stop publishing: publication is now the plugin below.
 3. Apply `id("<slug>-publish")` to the modules that must be published; nothing is published
    otherwise.
+
+The library modules no longer shade anything. `copyJars` used to copy a `-all` fat JAR; it now
+copies the thin `tasks.jar` output to `build/repo`, which is what the CI publishes, and
+`template-sync` removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
+A generated application that still needs a fat JAR adds the plugin back in its own module, with a
+version since the catalog entry is gone:
+
+```kotlin
+plugins {
+    id("com.gradleup.shadow") version "9.4.2"
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("all")
+}
+```
 
 Then run `./gradlew build` to confirm the project builds again.
 

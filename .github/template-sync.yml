@@ -10,8 +10,9 @@ identity:
   prefix: NT
   extra:
     re.neotamia.kotlintemplate: re.{owner_slug}.{slug_no_prefix}
-    # Longest id first: both `neotamia-kotlin-tests` and `neotamia-kotlin-provided` contain
-    # `neotamia-kotlin`.
+    # `sync.mjs` applies these replacements longest-first (`replacementPairs` sorts by key length),
+    # so `neotamia-kotlin-tests` and `neotamia-kotlin-provided` win over `neotamia-kotlin`. The order
+    # below is only for the reader.
     neotamia-kotlin-tests: "{slug}-kotlin-tests"
     neotamia-kotlin-provided: "{slug}-kotlin-provided"
     neotamia-kotlin: "{slug}-kotlin"
