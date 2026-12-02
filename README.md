@@ -141,8 +141,8 @@ switch and no autodetection to disable.
 ### Removing an example module
 
 Delete the module directory, for example `modules/core-java`, and its package directory goes with
-it. `settings.gradle.kts` includes every directory found under `modules/`, so there is no line to
-remove; if you added an explicit `include(":modules:…")` for a module of your own, remove that line
+it. `settings.gradle.kts` includes every directory under `modules/` that has a `build.gradle.kts`, so there
+is no line to remove; if you added an explicit `include(":modules:…")` for a module of your own, remove that line
 too.
 
 Nothing else references the module: the conventions derive the archive name, the Maven
