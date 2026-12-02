@@ -308,11 +308,12 @@ The two Kotlin conventions differ only by who provides the Kotlin runtime.
 `neotamia-kotlin-provided` is right for the extensions of a Java library, or for a Kotlin library
 running inside a loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides
 it, consumers fail with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`; a
-`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task when `kotlin-stdlib`
-would still be published, naming the module and the offending dependency. It checks the
-`apiElements` / `runtimeElements` declarations and the generated POM and `.module`, so
-`implementation(kotlin("stdlib"))` added later cannot slip through. Never use it for an
-application or a standalone library: apply `neotamia-kotlin` there.
+`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task when the Kotlin
+runtime would still be published, naming the module and the offending dependency. It reads the
+`apiElements` / `runtimeElements` declarations, the generated POM and module metadata, and the
+resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
+`kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
+Never use it for an application or a standalone library: apply `neotamia-kotlin` there.
 
 #### Local JAR Repository
 
@@ -361,13 +362,20 @@ explains the opt-in above. `./gradlew build` is never affected.
 
 `template-sync` only updates the build logic: `modules/**` and `README.md` are excluded, so a sync
 bump reaches a generated repository without the module scripts and the README that go with it. The
-build then fails with `Plugin [id: '<slug>-build'] was not found`. Two manual steps remain, in each
-generated repository:
+build then fails with `Plugin [id: '<slug>-build'] was not found`. Three manual steps remain, in
+each generated repository:
 
-1. Module build scripts still reference the old convention. Replace `id("<slug>-build")` with
-   `id("<slug>-java")` for a plain Java module or `id("<slug>-kotlin")` for a module with
-   production Kotlin (`<slug>-kotlin-tests` if only its tests are Kotlin).
-2. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
+1. Replace `id("<slug>-build")` with the convention that matches the module. The old convention
+   declared the Kotlin stdlib as `compileOnly` and Kotlin as `jvmToolchain(21)`, so:
+   - a published Kotlin library keeps its behaviour with `id("<slug>-kotlin-provided")`: the
+     stdlib stays `compileOnly` and the POM still does not carry it;
+   - an application, or a module that must ship the Kotlin runtime, uses `id("<slug>-kotlin")`;
+   - a plain Java module uses `id("<slug>-java")`, and `id("<slug>-kotlin-tests")` if only its
+     tests are Kotlin.
+2. Remove `extra["publish"] = true` from the modules that had it. The flag is no longer read, so
+   the module would silently stop publishing: publication is now the plugin below.
+3. Apply `id("<slug>-publish")` to the modules that must be published; nothing is published
+   otherwise.
 
 Then run `./gradlew build` to confirm the project builds again.
 

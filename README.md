@@ -160,12 +160,15 @@ Nothing is published by default. Apply `neotamia-publish` to the modules that mu
 
 ### Migrating a generated project
 
-`template-sync` only updates the build logic: `modules/**` is excluded, so two things stay manual.
+`template-sync` only updates the build logic: `modules/**` is excluded, so three things stay manual.
 
-1. Module build scripts still reference the old convention. Replace `id("<slug>-build")` with
-   `id("<slug>-java")` for a plain Java module or `id("<slug>-kotlin")` for a module with
-   production Kotlin (`<slug>-kotlin-tests` if only its tests are Kotlin).
-2. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
+1. Replace `id("<slug>-build")` with the convention that matches the module. The old convention
+   declared the stdlib as `compileOnly`: a published Kotlin library keeps its behaviour with
+   `<slug>-kotlin-provided`; an application, or a module that ships the runtime, uses
+   `<slug>-kotlin`; `<slug>-java` for plain Java and `<slug>-kotlin-tests` if only the tests are
+   Kotlin.
+2. Remove `extra["publish"] = true`: the flag is no longer read.
+3. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

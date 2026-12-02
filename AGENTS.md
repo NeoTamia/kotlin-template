@@ -53,9 +53,11 @@ autodetection and no build-wide switch.
 `neotamia-kotlin` publishes the Kotlin stdlib as a runtime dependency. `neotamia-kotlin-provided`
 declares it `compileOnly` + `testImplementation` for a module whose environment already provides
 it (Fabric, NeoForge, the extensions of a Java library): a `checkNoKotlinRuntime` task fails
-`check` and every `publish*` task as soon as `kotlin-stdlib` would reach the POM or the `.module`,
-so a later `implementation(kotlin("stdlib"))` cannot republish the runtime silently. Never apply
-it to an application or a standalone library: consumers then fail with
+`check` and every `publish*` task as soon as an `org.jetbrains.kotlin` artifact would reach the
+exposed declarations, the generated POM or module metadata, or the resolved `runtimeClasspath`
+(a project on `neotamia-kotlin`, a library built against Kotlin), so a later
+`implementation(kotlin("stdlib"))` cannot republish the runtime silently. Never apply it to an
+application or a standalone library: consumers then fail with
 `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
 
 ## Development Rules
