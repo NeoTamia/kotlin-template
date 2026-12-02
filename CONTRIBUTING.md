@@ -312,7 +312,8 @@ it, consumers fail with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`; 
 Kotlin runtime would still be published, naming the module and the offending dependency. It is
 doubled by a build-wide gate: `<slug>-publish` makes every publication wait for the aggregator of the
 root build script, which depends on the check of every module, so a leaking module also blocks the
-publications of the others. It reads the
+publications of the others. That aggregator is what the root build script registers; keep it if you
+replace that script. It reads the
 `apiElements` / `runtimeElements` declarations, the generated POM and module metadata, and the
 resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
 `kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
@@ -387,11 +388,11 @@ is what the CI uploads as an artifact. Nothing produces a `-all` JAR any more, a
 removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
 
 A generated application that still needs a fat JAR adds the plugin back in its own module, with an
-explicit version since the catalog entry is gone (the plugin template pins `9.4.2`):
+explicit version since the catalog entry is gone:
 
 ```kotlin
 plugins {
-    id("com.gradleup.shadow") version "9.4.2"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 tasks.shadowJar {

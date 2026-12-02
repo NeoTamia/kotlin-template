@@ -61,8 +61,8 @@ declarations, the generated POM or module metadata, or the resolved `runtimeClas
 cannot republish the runtime silently. There are two gates: the module's own, which holds whatever
 the rest of the build does, and the aggregator of the root build script, which makes one publication
 wait for the check of every module. A generated repository that replaces the root build script loses
-the aggregator: the build then warns and the module's own gate remains. Never apply the convention
-to an application or a standalone library: consumers then fail with
+that aggregator: what remains is the module's own gate, so keep the aggregator in the replacement.
+Never apply the convention to an application or a standalone library: consumers then fail with
 `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
 
 ## Development Rules
