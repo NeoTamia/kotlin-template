@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.DefaultTask
@@ -12,17 +13,22 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Fails when the Kotlin stdlib would reach the consumers of a module that declares it `compileOnly`.
+ * Fails when the Kotlin runtime would reach the consumers of a module that declares it `compileOnly`.
  *
  * `<prefix>-kotlin-provided` promises that the environment provides the Kotlin runtime. That promise
  * is a declaration, not a guarantee: `compileOnly` is easy to lose to an `implementation(...)` added
- * later, and `compileOnlyApi` reaches the POM and the `.module` without ever appearing on
- * `runtimeClasspath`.
+ * later, `compileOnlyApi` reaches the POM and the module metadata without ever appearing on
+ * `runtimeClasspath`, and a dependency of the module can drag the stdlib in transitively.
  *
- * `apiElements` and `runtimeElements` are the two configurations the POM and the `.module` are built
- * from, so they catch a wrong declaration; the generated POM and `.module` catch whatever the
- * publication actually emits. Both are task inputs, which keeps the task configuration-cache
- * compatible: nothing here touches the project at execution time.
+ * Four inputs, each one covering a different mistake:
+ *  - `apiElements` and `runtimeElements`, the two configurations the POM and the module metadata are
+ *    built from, catch a wrong declaration;
+ *  - the generated POM and module metadata catch whatever the publication actually emits;
+ *  - the resolved `runtimeClasspath` catches what the module's own declarations never mention: a
+ *    project that applies `<prefix>-kotlin`, or a library built against Kotlin.
+ *
+ * Everything is read from task inputs, so the task never touches the project at execution time and
+ * stays configuration-cache compatible.
  */
 abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
     /** Coordinates of the checked module, e.g. `re.neotamia.javatemplate.core:java-template-core`. */
@@ -37,22 +43,26 @@ abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
     @get:Input
     abstract val runtimePluginId: Property<String>
 
-    /** `org.jetbrains.kotlin:kotlin-stdlib*` declarations of `apiElements`. */
+    /** `org.jetbrains.kotlin` declarations of `apiElements`, e.g. `kotlin-stdlib` or `kotlin-reflect`. */
     @get:Input
     abstract val apiElementsDependencies: ListProperty<String>
 
-    /** `org.jetbrains.kotlin:kotlin-stdlib*` declarations of `runtimeElements`. */
+    /** `org.jetbrains.kotlin` declarations of `runtimeElements`. */
     @get:Input
     abstract val runtimeElementsDependencies: ListProperty<String>
 
-    /** POM and `.module` of the module, only present when it applies a publication plugin. */
+    /** Dependency paths of `runtimeClasspath` that end on the Kotlin stdlib. */
+    @get:Input
+    abstract val runtimeClasspathLeaks: ListProperty<String>
+
+    /** POM and module metadata of the module, only present when it applies a publication plugin. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val metadataFiles: ConfigurableFileCollection
 
     init {
         group = "verification"
-        description = "Fails when the Kotlin stdlib would be published by this module."
+        description = "Fails when the Kotlin runtime would be published by this module."
     }
 
     @TaskAction
@@ -64,10 +74,11 @@ abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
                     .sorted()
                     .forEach { add("apiElements -> $it (compile scope in the POM)") }
                 runtimeElementsDependencies.get().sorted().forEach { add("runtimeElements -> $it") }
+                runtimeClasspathLeaks.get().sorted().forEach { add("runtimeClasspath -> $it") }
                 metadataFiles.files.sortedBy { it.name }.forEach { file ->
                     when {
-                        file.name.endsWith(".module") -> addAll(moduleMetadataLeaks(file))
-                        file.name.endsWith(".xml") -> addAll(pomLeaks(file))
+                        file.name == "module.json" || file.name.endsWith(".module") -> addAll(moduleMetadataLeaks(file))
+                        file.name.endsWith(".pom") || file.name.endsWith(".xml") -> addAll(pomLeaks(file))
                     }
                 }
             }.distinct()
@@ -79,14 +90,19 @@ abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
                 appendLine("${moduleCoordinates.get()} would expose the Kotlin runtime to its consumers:")
                 leaks.forEach { appendLine("  - $it") }
                 appendLine()
-                appendLine("This module applies `${providedPluginId.get()}`, so the Kotlin stdlib is declared")
-                appendLine("`compileOnly`: the environment is supposed to provide it. Keep it out of `api`,")
-                appendLine("`compileOnlyApi`, `implementation` and `runtimeOnly`; a `testImplementation` is fine.")
+                appendLine("This module applies `${providedPluginId.get()}`, so the Kotlin runtime is `compileOnly`:")
+                appendLine("the environment is supposed to provide it. Keep it out of `api`, `compileOnlyApi`,")
+                appendLine("`implementation` and `runtimeOnly`; a `testImplementation` is fine, and a dependency that")
+                appendLine("brings the stdlib transitively has to be excluded or replaced.")
                 appendLine("Apply `${runtimePluginId.get()}` instead if this module is meant to ship the runtime.")
             }
         )
     }
 
+    /**
+     * Reads `/project/dependencies/dependency` only: `<dependencyManagement>`, where a
+     * `constraints { … }` entry lands, is not published as a dependency of the consumer.
+     */
     private fun pomLeaks(pom: File): List<String> {
         val document =
             DocumentBuilderFactory
@@ -97,9 +113,17 @@ abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
                 }.newDocumentBuilder()
                 .parse(pom)
 
-        val dependencies = document.getElementsByTagName("dependency")
-        return (0 until dependencies.length).mapNotNull { index ->
-            val children = dependencies.item(index).childNodes
+        val project = document.documentElement
+        val dependencies = (0 until project.childNodes.length)
+            .map { project.childNodes.item(it) }
+            .firstOrNull { it.nodeName == "dependencies" }
+            ?: return emptyList()
+
+        return (0 until dependencies.childNodes.length).mapNotNull { index ->
+            val dependency = dependencies.childNodes.item(index)
+            if (dependency.nodeName != "dependency") return@mapNotNull null
+
+            val children = dependency.childNodes
             var group: String? = null
             var artifact: String? = null
             for (childIndex in 0 until children.length) {
@@ -109,27 +133,35 @@ abstract class CheckNoKotlinRuntimeTask : DefaultTask() {
                     "artifactId" -> artifact = node.textContent.trim()
                 }
             }
-            if (group == KOTLIN_STDLIB_GROUP && artifact?.startsWith(KOTLIN_STDLIB_PREFIX) == true) {
-                "${pom.name} -> $group:$artifact"
-            } else {
-                null
+            if (group == KOTLIN_GROUP && artifact != null) "${pom.name} -> $group:$artifact" else null
+        }
+    }
+
+    /**
+     * Reads the `dependencies` arrays of the variants only. A `dependencies` block also carries
+     * `excludes` (with a `group` and a `module`) and the variants carry `dependencyConstraints`, which
+     * name the Kotlin stdlib without ever publishing it to the consumer.
+     */
+    private fun moduleMetadataLeaks(metadata: File): List<String> {
+        val root = JsonSlurper().parse(metadata) as? Map<*, *> ?: return emptyList()
+        val variants = root["variants"] as? List<*> ?: return emptyList()
+
+        return variants.filterIsInstance<Map<*, *>>().flatMap { variant ->
+            val variantName = variant["name"] as? String ?: "?"
+            val dependencies = variant["dependencies"] as? List<*> ?: return@flatMap emptyList()
+            dependencies.filterIsInstance<Map<*, *>>().mapNotNull { dependency ->
+                val group = dependency["group"] as? String
+                val module = dependency["module"] as? String
+                if (group == KOTLIN_GROUP && module != null) {
+                    "${metadata.name} ($variantName) -> $group:$module"
+                } else {
+                    null
+                }
             }
         }
     }
 
-    private fun moduleMetadataLeaks(metadata: File): List<String> =
-        MODULE_DEPENDENCY
-            .findAll(metadata.readText())
-            .map { it.groupValues[1] to it.groupValues[2] }
-            .filter { (group, module) -> group == KOTLIN_STDLIB_GROUP && module.startsWith(KOTLIN_STDLIB_PREFIX) }
-            .map { (group, module) -> "${metadata.name} -> $group:$module" }
-            .toList()
-
     private companion object {
-        const val KOTLIN_STDLIB_GROUP = "org.jetbrains.kotlin"
-        const val KOTLIN_STDLIB_PREFIX = "kotlin-stdlib"
-
-        /** `{ "group": "…", "module": "…" }` entries of the Gradle module metadata. */
-        val MODULE_DEPENDENCY = Regex("\"group\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"module\"\\s*:\\s*\"([^\"]+)\"")
+        const val KOTLIN_GROUP = "org.jetbrains.kotlin"
     }
 }
