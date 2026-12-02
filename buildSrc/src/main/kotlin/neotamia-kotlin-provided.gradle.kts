@@ -5,6 +5,7 @@ import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.attributes.Category
+import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
 import org.gradle.api.publish.maven.tasks.GenerateMavenPom
 import org.gradle.api.publish.tasks.GenerateModuleMetadata
 
@@ -106,9 +107,17 @@ val checkNoKotlinRuntime = tasks.register<CheckNoKotlinRuntimeTask>("checkNoKotl
     )
 }
 
-// The publication side is gated in `<prefix>-publish`, which makes every `publish*` task of the
-// build wait for the aggregator registered by the root build script. Gating here would only protect
-// this module: a build where another module leaks would still publish.
+// Two layers of publication gating, and both are needed.
+//
+// The first one protects this module whatever the rest of the build does: a module that applies
+// `maven-publish` by hand, without `<prefix>-publish`, still gets its own check before publishing.
+tasks.withType<AbstractPublishToMaven>().configureEach {
+    dependsOn(checkNoKotlinRuntime)
+}
+
+// The second one is build-wide and lives in `<prefix>-publish`: it makes every publication wait for
+// the aggregator of the root build script, so a leaking module blocks the others too. It is not
+// enough on its own, and this task is not either: a build publishes when the two agree.
 tasks.named("check") {
     dependsOn(checkNoKotlinRuntime)
 }
