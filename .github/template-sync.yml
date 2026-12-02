@@ -10,12 +10,23 @@ identity:
   prefix: NT
   extra:
     re.neotamia.kotlintemplate: re.{owner_slug}.{slug_no_prefix}
+    # `sync.mjs` applies these replacements longest-first (`replacementPairs` sorts by key length),
+    # so `neotamia-kotlin-tests` and `neotamia-kotlin-provided` win over `neotamia-kotlin`. The order
+    # below is only for the reader.
+    neotamia-kotlin-tests: "{slug}-kotlin-tests"
+    neotamia-kotlin-provided: "{slug}-kotlin-provided"
+    neotamia-kotlin: "{slug}-kotlin"
+    neotamia-java: "{slug}-java"
+    neotamia-publish: "{slug}-publish"
+    # Kept on purpose: the sync maps the deleted `neotamia-build.gradle.kts` of the template to
+    # `<slug>-build.gradle.kts`, so an already generated repo gets the old file removed.
     neotamia-build: "{slug}-build"
   owner_files:
     - README.md
     - CONTRIBUTING.md
     - settings.gradle.kts
-    - buildSrc/src/main/kotlin/*-build.gradle.kts
+    - buildSrc/src/main/kotlin/*.gradle.kts
+    - buildSrc/src/main/kotlin/*.kt
 
 # GITHUB_TOKEN cannot push .github/workflows/** (GitHub blocks it).
 overwrite:
@@ -31,9 +42,12 @@ three_way:
   - .github/ISSUE_TEMPLATE/**
   - .github/PULL_REQUEST_TEMPLATE.md
   - gradle/wrapper/**
+  - gradle/gradle-daemon-jvm.properties
+  - build.gradle.kts
   - buildSrc/build.gradle.kts
+  - buildSrc/src/main/kotlin/*.kt
+  - buildSrc/src/main/kotlin/*.gradle.kts
   - buildSrc/settings.gradle.kts
-  - buildSrc/src/main/kotlin/*-build.gradle.kts
   - settings.gradle.kts
   - gradle.properties
   - CODE_OF_CONDUCT.md
