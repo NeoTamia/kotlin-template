@@ -3,10 +3,12 @@
 All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must follow these rules:
 
 ## Technical Context
-- **Stack**: Kotlin 2.4, Gradle, Multi-module project.
+- **Stack**: Kotlin 2.4 and Java 21, Gradle, Multi-module project.
 - **Project Structure**: 
-  - Modules are located in the `modules/` directory.
-  - Core logic resides in `modules/core`.
+  - Modules are located in the `modules/` directory. A new project starts with two example modules,
+    `modules/core` (Kotlin) and `modules/core-java` (Java): keep the one you use and delete the
+    other, directory included, since `settings.gradle.kts` includes every directory found under
+    `modules/`.
   - Build logic lives in `buildSrc` as one convention plugin per concern, chosen by each module in
     its `plugins {}` block:
     - `neotamia-java` - plain Java module (the shared base: coordinates, repositories, test setup,
@@ -51,6 +53,7 @@ autodetection and no build-wide switch.
 | Java with tests in Kotlin | `neotamia-kotlin-tests` |
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
+| Any module that must be published | `neotamia-publish` |
 
 `neotamia-kotlin` publishes the Kotlin stdlib as a runtime dependency. `neotamia-kotlin-provided`
 declares it `compileOnly` + `testImplementation` for a module whose environment already provides it
@@ -72,13 +75,13 @@ Never apply the convention to an application or a standalone library: consumers 
      `*.gradle.kts`).
    - Always run `./gradlew spotlessApply` after any code modification.
    - Use Unix (LF) line endings.
-2. **Kotlin Best Practices**:
-   - Use `val` instead of `var` whenever possible.
-   - Provide KDoc for all public APIs.
+2. **Language Best Practices**:
+   - Java: `final` variables whenever possible, Javadoc on every public API.
+   - Kotlin: `val` instead of `var` whenever possible, KDoc on every public API.
    - Use Type-safe project accessors when referencing modules.
 3. **Testing**:
    - Use JUnit Platform for all tests.
-   - Place tests in the appropriate `src/test/kotlin` or `src/test/java` directories.
+   - Place tests in the appropriate `src/test/java` or `src/test/kotlin` directory.
    - Verify changes by running `./gradlew build` or `./gradlew test` before finalizing tasks.
 4. **Project Integrity**:
    - Do not bypass Spotless checks unless explicitly instructed.
