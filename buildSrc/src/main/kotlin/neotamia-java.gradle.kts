@@ -17,8 +17,10 @@ plugins {
     id("io.github.ben-manes.versions")
 }
 
+// Only the `core` example gets the `.core` group: a sibling such as `:modules:core-java` is a module
+// of its own, not a sub-module of `core`, so it keeps the root group like any other module.
 group = when {
-    project.path.startsWith(":modules:core") -> "$TEMPLATE_GROUP.core"
+    project.path == ":modules:core" -> "$TEMPLATE_GROUP.core"
     else -> TEMPLATE_GROUP
 }
 version = findProperty("version")!!
