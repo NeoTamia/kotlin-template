@@ -1,10 +1,21 @@
+import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
 import org.gradle.internal.extensions.stdlib.capitalized
 
 plugins {
     // Publishing is opt-in: a module gets a publication only when it applies this plugin. Projects
-    // that are not meant to be distributed never publish anything by accident, and `publish` fails
-    // loudly instead of succeeding without publishing, see the check in the root build script.
+    // that are not meant to be distributed never publish anything by accident; and with no opt-in
+    // there is no `publish` task at all, so Gradle fails on its own, see the guard in the root build
+    // script which only makes that failure legible.
     `maven-publish`
+}
+
+// No module may publish while another one leaks the Kotlin runtime, so every publication waits for
+// the aggregator of the root build script, which depends on every `checkNoKotlinRuntime` of the
+// build. It is registered there precisely because no single module can see the others.
+val buildWideKotlinRuntimeCheck = rootProject.tasks.named("checkNoKotlinRuntime")
+
+tasks.withType<AbstractPublishToMaven>().configureEach {
+    dependsOn(buildWideKotlinRuntimeCheck)
 }
 
 // `components["java"]` only exists once the Java plugin is applied, so the publication is created

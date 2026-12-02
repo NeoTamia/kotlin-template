@@ -1,9 +1,10 @@
+import org.gradle.api.artifacts.ModuleDependency
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
-import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
+import org.gradle.api.attributes.Category
 import org.gradle.api.publish.maven.tasks.GenerateMavenPom
 import org.gradle.api.publish.tasks.GenerateModuleMetadata
 
@@ -34,16 +35,22 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-private val kotlinGroup = "org.jetbrains.kotlin"
 private val kotlinStdlibPrefix = "kotlin-stdlib"
 
 // Reads the declarations of the two publication configurations: what they expose is what ends up in
 // the POM and the module metadata. The whole `org.jetbrains.kotlin` group counts, not only the
-// stdlib: a `kotlin-reflect` added later pulls the runtime in exactly the same way. The version may
-// be absent (the Kotlin plugin aligns it), hence the conditional suffix.
+// stdlib: a `kotlin-reflect` added later pulls the runtime in exactly the same way. A BOM is skipped,
+// it only aligns versions and carries no runtime. The version may be absent (the Kotlin plugin aligns
+// it), hence the conditional suffix.
 fun kotlinDeclarations(configuration: String): List<String> =
     configurations.getByName(configuration).allDependencies
-        .filter { it.group == kotlinGroup }
+        .filter { dependency ->
+            val category = (dependency as? ModuleDependency)
+                ?.attributes
+                ?.getAttribute(Category.CATEGORY_ATTRIBUTE)
+                ?.name
+            KotlinRuntimeLeaks.isRuntimeArtifact(dependency.group, dependency.name, category)
+        }
         .map { "${it.group}:${it.name}" + (it.version?.let { version -> ":$version" } ?: "") }
 
 // The resolved graph is the only place a transitive leak appears: a project that applies
@@ -66,7 +73,7 @@ fun kotlinRuntimePaths(root: ResolvedComponentResult): List<String> {
             val selected = dependency.selected
             val id = selected.id
             val next = path + describe(id)
-            if (id is ModuleComponentIdentifier && id.group == kotlinGroup && id.module.startsWith(kotlinStdlibPrefix)) {
+            if (id is ModuleComponentIdentifier && id.group == KotlinRuntimeLeaks.KOTLIN_GROUP && id.module.startsWith(kotlinStdlibPrefix)) {
                 leaks += next.joinToString(" -> ")
             } else if (visited.add(id)) {
                 walk(selected, next)
@@ -99,11 +106,9 @@ val checkNoKotlinRuntime = tasks.register<CheckNoKotlinRuntimeTask>("checkNoKotl
     )
 }
 
-// A manual `publish` / `publishToMavenLocal` must not be able to bypass the control.
-tasks.withType<AbstractPublishToMaven>().configureEach {
-    dependsOn(checkNoKotlinRuntime)
-}
-
+// The publication side is gated in `<prefix>-publish`, which makes every `publish*` task of the
+// build wait for the aggregator registered by the root build script. Gating here would only protect
+// this module: a build where another module leaks would still publish.
 tasks.named("check") {
     dependsOn(checkNoKotlinRuntime)
 }
