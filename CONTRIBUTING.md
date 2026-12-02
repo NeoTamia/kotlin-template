@@ -28,19 +28,26 @@ This document describes our development process. Following these guidelines show
 6. [Contributing Code](#contributing-code)
     1. [Legal Notice](#legal-notice)
     2. [Getting Started](#getting-started)
-    3. [Finding an Issue!](#finding-an-issue)
+    3. [Finding an Issue](#finding-an-issue)
     4. [Development Process](#development-process)
        1. [Branches Usage](#branches-usage)
        2. [CLI Commands](#cli-commands)
     5. [Building the Project](#building-the-project)
-    6. [Testing](#testing)
-    7. [Style Guidelines](#style-guidelines)
-       1. [Code Formatting Rules](#code-formatting)
+       1. [Convention Plugins](#convention-plugins)
+       2. [Creating a module](#creating-a-module)
+       3. [Local JAR Repository](#local-jar-repository)
+    6. [Publishing](#publishing)
+       1. [Publishing Configuration](#publishing-configuration)
+    7. [Migrating a generated project](#migrating-a-generated-project)
+    8. [Testing](#testing)
+       1. [Run tests](#run-tests)
+    9. [Style Guidelines](#style-guidelines)
+       1. [Code Formatting Rules](#code-formatting-rules)
        2. [AI Agent Guidelines](#ai-agent-guidelines)
        3. [Branch Names](#branch-names)
        4. [Whitespace Cleanup](#whitespace-cleanup)
        5. [Git Commit Guidelines](#git-commit-guidelines)
-7. [Pull Request Guidelines](#pull-request-process)
+7. [Pull Request Guidelines](#pull-request-guidelines)
     1. [Addressing Feedback](#addressing-feedback)
 
 ## Code of Conduct
@@ -73,7 +80,7 @@ If you want to add a feature, feel free to create the [issue][issues] before and
 
 Major Changes that you wish to contribute to the project should be discussed first in a [GitHub issue][issues] that clearly outlines the changes and benefits of the feature.
 
-Small Changes can directly be crafted and submitted to the GitHub Repository as a [Pull Request][pr]. See the section about [Pull Request Submission Guidelines](#pull-request-process), and for detailed information the core development documentation.
+Small Changes can directly be crafted and submitted to the GitHub Repository as a [Pull Request][pr]. See the section about [Pull Request Submission Guidelines](#pull-request-guidelines), and for detailed information the core development documentation.
 
 > **Note**
 > Please use the issue template when submitting an issue.
@@ -299,7 +306,7 @@ its own `plugins {}` block:
 | Java with tests in Kotlin | `neotamia-kotlin-tests` | Production code stays Java, enforced by `checkNoKotlinInMain`. |
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` | Applies `kotlin("jvm")` before `neotamia-java` and declares the stdlib as `implementation`, so it is published as a runtime dependency. |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` | Same Kotlin support, stdlib as `compileOnly` + `testImplementation`. |
-| — | `neotamia-publish` | An opt-in Maven publication for that module. |
+| Any module that must be published | `neotamia-publish` | An opt-in Maven publication for that module. |
 
 Language support comes from the plugin, never from autodetection: `neotamia-java` and
 `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
@@ -318,6 +325,40 @@ replace that script. It reads the
 resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
 `kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
 Never use it for an application or a standalone library: apply `neotamia-kotlin` there.
+
+#### Creating a module
+
+A new project starts with two example modules, `modules/core` (Kotlin, `neotamia-kotlin`) and
+`modules/core-java` (Java, `neotamia-java`). They are examples: delete the one you do not use,
+directory included, and `settings.gradle.kts` stops including it — it includes every directory
+found under `modules/`, so there is no per-module line to remove.
+
+A new module is a directory, a `build.gradle.kts` with the convention that matches it, and the
+sources in the directory that language uses:
+
+```
+modules/<name>/
+  build.gradle.kts
+  src/main/java/re/…        # Java sources, or
+  src/main/kotlin/re/…      # Kotlin sources, or both for a mixed module
+  src/test/java/re/…        # tests, or src/test/kotlin/re/… for Kotlin tests
+```
+
+```kotlin
+plugins {
+    id("neotamia-kotlin")
+}
+
+extra["localJarRepo"] = true
+```
+
+- A Java module applies `neotamia-java` and keeps its sources in `src/main/java`.
+- A Kotlin module applies `neotamia-kotlin` (`src/main/kotlin`), or `neotamia-kotlin-provided`
+  when its consumers provide the runtime.
+- A mixed module applies `neotamia-kotlin` and uses both `src/main/java` and `src/main/kotlin`;
+  `neotamia-java` is not enough, since `compileJava` ignores `.kt` files.
+- A Java module whose tests are Kotlin applies `neotamia-kotlin-tests` and puts them in
+  `src/test/kotlin`.
 
 #### Local JAR Repository
 
@@ -421,7 +462,9 @@ If your pull request reduces our test coverage because it lacks tests then it wi
 
 #### Code Formatting Rules
 
-Please follow the **Kotlin Official Convention** and **Spotless** (which uses **ktlint**). </br>
+Please follow the **Kotlin Official Convention** for Kotlin and the **Java Best Practices** for
+Java, and **Spotless**, which runs **ktlint** on Kotlin and the Gradle scripts, and
+`removeUnusedImports`, `cleanthat`, `formatAnnotations` and **Palantir Java Format** on Java. </br>
 You can run it with: 
 
 ```bash
