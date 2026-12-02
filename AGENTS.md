@@ -17,7 +17,9 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     - `neotamia-kotlin-provided` - module with production Kotlin whose consumers provide the
       stdlib. Same order as `neotamia-kotlin`, but the stdlib is `compileOnly` +
       `testImplementation`, and a `checkNoKotlinRuntime` task fails `check` and every `publish*`
-      task when `kotlin-stdlib` would still be published;
+      task of the module when `kotlin-stdlib` would still be published, and through the
+      `checkNoKotlinRuntime` aggregator of the root build script every `publish*` task of the
+      build;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
     - `neotamia-publish` - opt-in Maven publication.
@@ -51,13 +53,16 @@ autodetection and no build-wide switch.
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
 
 `neotamia-kotlin` publishes the Kotlin stdlib as a runtime dependency. `neotamia-kotlin-provided`
-declares it `compileOnly` + `testImplementation` for a module whose environment already provides
-it (Fabric, NeoForge, the extensions of a Java library): a `checkNoKotlinRuntime` task fails
-`check` and every `publish*` task as soon as an `org.jetbrains.kotlin` artifact would reach the
-exposed declarations, the generated POM or module metadata, or the resolved `runtimeClasspath`
-(a project on `neotamia-kotlin`, a library built against Kotlin), so a later
-`implementation(kotlin("stdlib"))` cannot republish the runtime silently. Never apply it to an
-application or a standalone library: consumers then fail with
+declares it `compileOnly` + `testImplementation` for a module whose environment already provides it
+(Fabric, NeoForge, the extensions of a Java library): a `checkNoKotlinRuntime` task fails `check`
+and every `publish*` task as soon as an `org.jetbrains.kotlin` artifact would reach the exposed
+declarations, the generated POM or module metadata, or the resolved `runtimeClasspath` (a project on
+`neotamia-kotlin`, a library built against Kotlin), so a later `implementation(kotlin("stdlib"))`
+cannot republish the runtime silently. There are two gates: the module's own, which holds whatever
+the rest of the build does, and the aggregator of the root build script, which makes one publication
+wait for the check of every module. A generated repository that replaces the root build script loses
+the aggregator: the build then warns and the module's own gate remains. Never apply the convention
+to an application or a standalone library: consumers then fail with
 `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
 
 ## Development Rules

@@ -308,8 +308,11 @@ The two Kotlin conventions differ only by who provides the Kotlin runtime.
 `neotamia-kotlin-provided` is right for the extensions of a Java library, or for a Kotlin library
 running inside a loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides
 it, consumers fail with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`; a
-`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task when the Kotlin
-runtime would still be published, naming the module and the offending dependency. It reads the
+`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task of the module when the
+Kotlin runtime would still be published, naming the module and the offending dependency. It is
+doubled by a build-wide gate: `<slug>-publish` makes every publication wait for the aggregator of the
+root build script, which depends on the check of every module, so a leaking module also blocks the
+publications of the others. It reads the
 `apiElements` / `runtimeElements` declarations, the generated POM and module metadata, and the
 resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
 `kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
@@ -378,11 +381,13 @@ each generated repository:
 3. Apply `id("<slug>-publish")` to the modules that must be published; nothing is published
    otherwise.
 
-The library modules no longer shade anything. `copyJars` used to copy a `-all` fat JAR; it now
-copies the thin `tasks.jar` output to `build/repo`, which is what the CI publishes, and
-`template-sync` removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
-A generated application that still needs a fat JAR adds the plugin back in its own module, with a
-version since the catalog entry is gone:
+The library modules no longer shade anything. `copyJars` kept its behaviour, but what it copies
+changed: it takes the thin `tasks.jar` output to the root `build/repo` directory, and that directory
+is what the CI uploads as an artifact. Nothing produces a `-all` JAR any more, and `template-sync`
+removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
+
+A generated application that still needs a fat JAR adds the plugin back in its own module, with an
+explicit version since the catalog entry is gone (the plugin template pins `9.4.2`):
 
 ```kotlin
 plugins {
@@ -391,6 +396,11 @@ plugins {
 
 tasks.shadowJar {
     archiveClassifier.set("all")
+}
+
+// `copyJars` only copies the thin JAR: add the shaded one if it has to reach `build/repo` too.
+tasks.named<Copy>("copyJars") {
+    from(tasks.shadowJar)
 }
 ```
 

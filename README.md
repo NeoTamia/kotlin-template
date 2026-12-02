@@ -150,8 +150,9 @@ runtime dependency. `neotamia-kotlin-provided` declares it `compileOnly` + `test
 instead: it is for the extensions of a Java library, or for a Kotlin library running inside a
 loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides the stdlib, a
 consumer then fails with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`, so the module
-cannot publish it by accident: `checkNoKotlinRuntime` fails `check` and every `publish*` task when
-the stdlib would still reach the POM or the `.module`.
+cannot publish it by accident: `checkNoKotlinRuntime` fails `check` and every `publish*` task of the
+module when the stdlib would still reach the POM or the `.module`, and, through the aggregator of
+the root build script, every `publish*` task of the build.
 
 ### Publishing
 
