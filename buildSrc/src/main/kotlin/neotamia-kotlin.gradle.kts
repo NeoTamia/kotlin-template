@@ -7,25 +7,14 @@ plugins {
     id("neotamia-java")
 }
 
-// Production Kotlin needs the stdlib at runtime, so it is declared as `implementation` and ends up
-// as a runtime dependency in the POM: the template is also used for applications, and the metadata
-// must tell the truth. Libraries running inside an environment that already provides the stdlib
-// (Fabric, NeoForge, a Paper plugin embedding it, ...) can opt out with
-// `-Pneotamia.kotlin.stdlib=provided`, which keeps the stdlib off the published classpath and out of
-// the POM. Using that flag for a plain application makes the consumer fail with
-// `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless it provides the stdlib itself.
-// The property is build-wide: Gradle only reads the root `gradle.properties` (and the one in
-// `GRADLE_USER_HOME`), so a `gradle.properties` placed in a module is ignored and no per-module
-// switch exists.
-val stdlibProvided = providers.gradleProperty(KOTLIN_STDLIB_PROPERTY).orNull == "provided"
-
+// The stdlib is an `implementation` dependency, so it reaches the POM as a runtime dependency: this
+// convention is meant for applications and for JVM libraries that ship their runtime, which is the
+// common case and what the metadata has to say.
+//
+// A module whose consumers already provide the stdlib applies `neotamia-kotlin-provided` instead of
+// this plugin: same Kotlin support, but the stdlib stays `compileOnly`.
 dependencies {
-    if (stdlibProvided) {
-        compileOnly(kotlin("stdlib"))
-        testImplementation(kotlin("stdlib"))
-    } else {
-        implementation(kotlin("stdlib"))
-    }
+    implementation(kotlin("stdlib"))
 
     testImplementation(kotlin("test"))
 }

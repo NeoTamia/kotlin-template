@@ -68,11 +68,9 @@ jobs:
                   sed -i "s/kotlinTemplate/$CAMEL_NAME/g" "$f"
                   sed -i "s/Kotlin Template/$REPO_NAME/g" "$f"
                   # Every convention plugin shares the `neotamia-` prefix (`-java`, `-kotlin`,
-                  # `-kotlin-tests`, `-publish`), so one substitution covers all of them.
+                  # `-kotlin-provided`, `-kotlin-tests`, `-publish`), so one substitution covers
+                  # all of them.
                   sed -i "s/neotamia-/$LOW_NAME-/g" "$f"
-                  # Dotted Gradle property of the Kotlin stdlib opt-out: the kebab substitution
-                  # above cannot reach it.
-                  sed -i "s/neotamia\.kotlin\.stdlib/$LOW_NAME.kotlin.stdlib/g" "$f"
               fi
           done < files.txt
           rm files.txt

@@ -11,21 +11,16 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     its `plugins {}` block:
     - `neotamia-java` - plain Java module (the shared base: coordinates, repositories, test setup,
       `spotless`, `copyJars`);
-    - `neotamia-kotlin` - module with production Kotlin. Applies `kotlin("jvm")` *before*
-      `neotamia-java` and declares the Kotlin stdlib as `implementation`, so it reaches the POM as a
-      runtime dependency;
+    - `neotamia-kotlin` - module with production Kotlin that ships its runtime. Applies
+      `kotlin("jvm")` *before* `neotamia-java` and declares the Kotlin stdlib as `implementation`,
+      so it reaches the POM as a runtime dependency;
+    - `neotamia-kotlin-provided` - module with production Kotlin whose consumers provide the
+      stdlib. Same order as `neotamia-kotlin`, but the stdlib is `compileOnly` +
+      `testImplementation`, and a `checkNoKotlinRuntime` task fails `check` and every `publish*`
+      task when `kotlin-stdlib` would still be published;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
-  - **Kotlin stdlib**: `neotamia-kotlin` declares the stdlib as `implementation`, so it is
-    published as a runtime dependency and consumers need nothing extra. A library whose runtime
-    already provides it (Fabric, NeoForge, a plugin that embeds it) can opt out with
-    `-Pneotamia.kotlin.stdlib=provided`: the stdlib then becomes `compileOnly` +
-    `testImplementation` and disappears from the POM. It is a build-wide Gradle property: Gradle
-    only reads the root `gradle.properties` (and the one in `GRADLE_USER_HOME`), so a
-    `gradle.properties` placed in a module is ignored and there is no per-module switch. Never
-    use it for an application or a standalone library: consumers then fail with
-    `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
-  - `neotamia-publish` - opt-in Maven publication.
+    - `neotamia-publish` - opt-in Maven publication.
   - Kotlin is never autodetected: the language support comes from the plugin a module applies.
     `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,
     because such a file would either be ignored by `compileJava` or need a stdlib the convention
@@ -42,6 +37,26 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
   - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
     `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and `palantirJavaFormat`;
     Kotlin and the Gradle scripts (`*.gradle.kts`) get `ktlint`.
+
+## Module Conventions
+
+The convention a module applies decides what it compiles and what it publishes. There is no
+autodetection and no build-wide switch.
+
+| Module | Plugin |
+| --- | --- |
+| Plain Java | `neotamia-java` |
+| Java with tests in Kotlin | `neotamia-kotlin-tests` |
+| Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` |
+| Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
+
+`neotamia-kotlin` publishes the Kotlin stdlib as a runtime dependency. `neotamia-kotlin-provided`
+declares it `compileOnly` + `testImplementation` for a module whose environment already provides
+it (Fabric, NeoForge, the extensions of a Java library): a `checkNoKotlinRuntime` task fails
+`check` and every `publish*` task as soon as `kotlin-stdlib` would reach the POM or the `.module`,
+so a later `implementation(kotlin("stdlib"))` cannot republish the runtime silently. Never apply
+it to an application or a standalone library: consumers then fail with
+`NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
 
 ## Development Rules
 1. **Code Style**: 

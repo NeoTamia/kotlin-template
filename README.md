@@ -133,22 +133,25 @@ If you need to build the project, run:
 
 The artifacts will be available in the `build/libs` and `modules/*/build/libs` directories.
 
-### Kotlin stdlib
+### Choosing a convention
 
-Modules using the `neotamia-kotlin` convention declare the Kotlin stdlib as `implementation`, so it
-is published as a runtime dependency and consumers need nothing extra. If the environment already
-provides the stdlib (Fabric, NeoForge, a plugin embedding it), opt out with:
+Every module picks its convention in its own `plugins {}` block: there is no autodetection and no
+build-wide switch, the plugin decides what the module compiles and what it publishes.
 
-```bash
-./gradlew build -Pneotamia.kotlin.stdlib=provided
-```
+| Module | Plugin |
+| --- | --- |
+| Plain Java | `neotamia-java` |
+| Java with tests in Kotlin | `neotamia-kotlin-tests` |
+| Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` |
+| Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
 
-The stdlib then becomes `compileOnly` + `testImplementation` and disappears from the published POM.
-The property applies to the whole build: Gradle only reads the root `gradle.properties` (and the
-one in `GRADLE_USER_HOME`), so a `gradle.properties` placed inside a module is ignored and there is
-no per-module switch.
-Do not use it for an application or a standalone library: consumers then fail with
-`NoClassDefFoundError: kotlin/jvm/internal/Intrinsics` unless they add the stdlib themselves.
+`neotamia-kotlin` declares the Kotlin stdlib as `implementation`, so it lands in the POM as a
+runtime dependency. `neotamia-kotlin-provided` declares it `compileOnly` + `testImplementation`
+instead: it is for the extensions of a Java library, or for a Kotlin library running inside a
+loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides the stdlib, a
+consumer then fails with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`, so the module
+cannot publish it by accident: `checkNoKotlinRuntime` fails `check` and every `publish*` task when
+the stdlib would still reach the POM or the `.module`.
 
 ### Publishing
 

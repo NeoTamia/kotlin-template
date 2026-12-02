@@ -2,8 +2,10 @@ import com.diffplug.spotless.LineEnding
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
-    // Plain Java module. Kotlin support is opt-in through `<prefix>-kotlin` (production Kotlin) or
-    // `<prefix>-kotlin-tests` (Kotlin in tests only), which both apply this convention.
+    // Plain Java module. Kotlin support is opt-in through `<prefix>-kotlin` (production Kotlin, the
+    // module ships the stdlib), `<prefix>-kotlin-provided` (production Kotlin, the environment
+    // provides the stdlib) or `<prefix>-kotlin-tests` (Kotlin in tests only), which all apply this
+    // convention.
     //
     // No Shadow here on purpose: these modules are published as ordinary libraries, so no fat JAR,
     // no `shadowRuntimeElements` variant and no bundled dependency. Embedding and relocating is the

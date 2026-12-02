@@ -18,11 +18,3 @@ const val TEMPLATE_REPO = "NeoTamia/kotlin-template"
 
 /** Developer id of the POM. */
 const val TEMPLATE_OWNER = "NeoTamia"
-
-/**
- * Build-wide Gradle property that switches the Kotlin stdlib of `neotamia-kotlin` from
- * `implementation` to `compileOnly` + `testImplementation`:
- * `-Pneotamia.kotlin.stdlib=provided`. Build-wide because Gradle only reads the root
- * `gradle.properties`, so it applies to every module and cannot be set per module.
- */
-const val KOTLIN_STDLIB_PROPERTY = "neotamia.kotlin.stdlib"

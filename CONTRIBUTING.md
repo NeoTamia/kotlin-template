@@ -293,20 +293,26 @@ The artifacts will be available in the `build/libs` and `modules/*/build/libs` d
 Build logic lives in `buildSrc` and is split per concern. Each module picks the plugins it needs in
 its own `plugins {}` block:
 
-| Plugin | Use it for |
-| --- | --- |
-| `neotamia-java` | A plain Java module. Also the shared base: coordinates, repositories, test setup, `spotless`, `copyJars`. |
-| `neotamia-kotlin` | A module with production Kotlin. Applies `kotlin("jvm")` before `neotamia-java` and declares the Kotlin stdlib as `implementation`. |
-| `neotamia-kotlin-tests` | A module whose tests are Kotlin and whose production code is Java. |
-| `neotamia-publish` | An opt-in Maven publication for that module. |
-
 The language support comes from the plugin, never from autodetection: `neotamia-java` and
 `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
 
-The Kotlin stdlib is declared as `implementation` by `neotamia-kotlin`, so it is published as a
-runtime dependency. A library whose runtime already provides it can opt out with
-`-Pneotamia.kotlin.stdlib=provided`, which is a build-wide Gradle property: Gradle only reads the
-root `gradle.properties`, so a `gradle.properties` placed in a module is ignored.
+| Module | Plugin | Use it for |
+| --- | --- | --- |
+| Plain Java | `neotamia-java` | The shared base: coordinates, repositories, test setup, `spotless`, `copyJars`. |
+| Java with tests in Kotlin | `neotamia-kotlin-tests` | Production code stays Java, enforced by `checkNoKotlinInMain`. |
+| Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` | Applies `kotlin("jvm")` before `neotamia-java` and declares the stdlib as `implementation`, so it is published as a runtime dependency. |
+| Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` | Same Kotlin support, stdlib as `compileOnly` + `testImplementation`. |
+| — | `neotamia-publish` | An opt-in Maven publication for that module. |
+
+The two Kotlin conventions differ only by who provides the Kotlin runtime.
+`neotamia-kotlin-provided` is right for the extensions of a Java library, or for a Kotlin library
+running inside a loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides
+it, consumers fail with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`; a
+`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task when `kotlin-stdlib`
+would still be published, naming the module and the offending dependency. It checks the
+`apiElements` / `runtimeElements` declarations and the generated POM and `.module`, so
+`implementation(kotlin("stdlib"))` added later cannot slip through. Never use it for an
+application or a standalone library: apply `neotamia-kotlin` there.
 
 #### Local JAR Repository
 

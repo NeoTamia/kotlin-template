@@ -10,11 +10,10 @@ identity:
   prefix: NT
   extra:
     re.neotamia.kotlintemplate: re.{owner_slug}.{slug_no_prefix}
-    # Gradle property of the Kotlin stdlib opt-out. It is dotted, so none of the kebab pairs below
-    # can rewrite it, and a generated project would keep pointing at the old `<prefix>`.
-    neotamia.kotlin.stdlib: "{slug}.kotlin.stdlib"
-    # Longest id first: `neotamia-kotlin-tests` contains `neotamia-kotlin`.
+    # Longest id first: both `neotamia-kotlin-tests` and `neotamia-kotlin-provided` contain
+    # `neotamia-kotlin`.
     neotamia-kotlin-tests: "{slug}-kotlin-tests"
+    neotamia-kotlin-provided: "{slug}-kotlin-provided"
     neotamia-kotlin: "{slug}-kotlin"
     neotamia-java: "{slug}-java"
     neotamia-publish: "{slug}-publish"
