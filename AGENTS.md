@@ -7,8 +7,8 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
 - **Project Structure**: 
   - Modules are located in the `modules/` directory. A new project starts with two example modules,
     `modules/core` (Kotlin) and `modules/core-java` (Java): keep the one you use and delete the
-    other, directory included, since `settings.gradle.kts` includes every directory found under
-    `modules/`.
+    other, directory included, since `settings.gradle.kts` includes every directory under
+    `modules/` that has a `build.gradle.kts`.
   - Build logic lives in `buildSrc` as one convention plugin per concern, chosen by each module in
     its `plugins {}` block:
     - `neotamia-java` - plain Java module (the shared base: coordinates, repositories, test setup,

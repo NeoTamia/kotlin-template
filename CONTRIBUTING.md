@@ -331,7 +331,7 @@ Never use it for an application or a standalone library: apply `neotamia-kotlin`
 A new project starts with two example modules, `modules/core` (Kotlin, `neotamia-kotlin`) and
 `modules/core-java` (Java, `neotamia-java`). They are examples: delete the one you do not use,
 directory included, and `settings.gradle.kts` stops including it — it includes every directory
-found under `modules/`, so there is no per-module line to remove.
+under `modules/` that has a `build.gradle.kts`, so there is no per-module line to remove.
 
 A new module is a directory, a `build.gradle.kts` with the convention that matches it, and the
 sources in the directory that language uses:
