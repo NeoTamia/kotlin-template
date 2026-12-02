@@ -41,6 +41,7 @@ three_way:
   - .github/ISSUE_TEMPLATE/**
   - .github/PULL_REQUEST_TEMPLATE.md
   - gradle/wrapper/**
+  - gradle/gradle-daemon-jvm.properties
   - build.gradle.kts
   - buildSrc/build.gradle.kts
   - buildSrc/src/main/kotlin/*.kt
