@@ -17,6 +17,7 @@ identity:
     neotamia-kotlin-provided: "{slug}-kotlin-provided"
     neotamia-kotlin: "{slug}-kotlin"
     neotamia-java: "{slug}-java"
+    neotamia-application: "{slug}-application"
     neotamia-publish: "{slug}-publish"
     # Kept on purpose: the sync maps the deleted `neotamia-build.gradle.kts` of the template to
     # `<slug>-build.gradle.kts`, so an already generated repo gets the old file removed.
