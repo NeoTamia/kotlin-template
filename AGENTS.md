@@ -24,11 +24,9 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
       build;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
-    - `neotamia-application` - runnable module, on top of a language convention. Applies the
-      `application` plugin and Shadow, names the fat JAR `-all` and makes `copyJars` copy it next to
-      the thin JAR. It compiles nothing itself, so it fails the build after evaluation when no
-      `neotamia-java`/`neotamia-kotlin` is applied, and when `neotamia-kotlin-provided` is, whose
-      `compileOnly` stdlib would be missing from the fat JAR;
+    - `neotamia-application` - runnable module, next to `neotamia-java` or `neotamia-kotlin`:
+      `application` plugin plus a Shadow `-all` fat JAR copied by `copyJars`. Fails the build without
+      a language convention or with `neotamia-kotlin-provided`;
     - `neotamia-publish` - opt-in Maven publication.
   - Kotlin is never autodetected: the language support comes from the plugin a module applies.
     `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,
@@ -40,9 +38,7 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     produced by `withSourcesJar()` / `withJavadocJar()`, and `copyJars` copies the plain JAR to
     `build/repo` for the CI. A library never shades: embedding or relocating dependencies is the
     responsibility of the final consumer (application, mod, plugin). Only `neotamia-application`
-    builds a fat JAR, and it keeps it out of the publication: the `shadowRuntimeElements` variant
-    never reaches the `java` component, so a published application ships its thin JAR like a
-    library.
+    builds a fat JAR, and it is never published.
   - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
     running a `publish` task while no module applies it fails with an explicit message.
   - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
@@ -74,8 +70,7 @@ the rest of the build does, and the aggregator of the root build script, which m
 wait for the check of every module. A generated repository that replaces the root build script loses
 that aggregator: what remains is the module's own gate, so keep the aggregator in the replacement.
 Never apply the convention to an application or a standalone library: consumers then fail with
-`NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`. `neotamia-application` refuses it for that
-reason.
+`NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
 
 ## Development Rules
 1. **Code Style**: 
