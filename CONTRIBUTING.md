@@ -306,6 +306,7 @@ its own `plugins {}` block:
 | Java with tests in Kotlin | `neotamia-kotlin-tests` | Production code stays Java, enforced by `checkNoKotlinInMain`. |
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` | Applies `kotlin("jvm")` before `neotamia-java` and declares the stdlib as `implementation`, so it is published as a runtime dependency. |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` | Same Kotlin support, stdlib as `compileOnly` + `testImplementation`. |
+| Runnable module, on top of a language convention | `neotamia-application` | Gradle's `application` plugin and Shadow: `run`, and a `-all` fat JAR copied to `build/repo`. |
 | Any module that must be published | `neotamia-publish` | An opt-in Maven publication for that module. |
 
 Language support comes from the plugin, never from autodetection: `neotamia-java` and
@@ -325,6 +326,16 @@ replace that script. It reads the
 resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
 `kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
 Never use it for an application or a standalone library: apply `neotamia-kotlin` there.
+
+The one convention that shades is `neotamia-application`, which packages the runtime of a runnable
+module: it applies the `application` plugin and Shadow, names the fat JAR `-all`, and makes
+`copyJars` copy it. It is never applied by a library convention, it takes the language convention
+from the module (the `plugins {}` block is read top to bottom, so `neotamia-kotlin` comes first), and
+it fails the build with the plugin to add when no `neotamia-java`/`neotamia-kotlin` is applied, or
+when `neotamia-kotlin-provided` is, since that stdlib is `compileOnly` and would be missing from the
+fat JAR. Should an application also be published, the publication still carries the thin JAR: the
+convention disconnects Shadow's `shadowRuntimeElements` variant from the `java` component that
+`neotamia-publish` publishes.
 
 #### Creating a module
 
@@ -359,6 +370,9 @@ extra["localJarRepo"] = true
   `neotamia-java` is not enough, since `compileJava` ignores `.kt` files.
 - A Java module whose tests are Kotlin applies `neotamia-kotlin-tests` and puts them in
   `src/test/kotlin`.
+- A runnable module lists `neotamia-application` after its language convention and sets
+  `application { mainClass.set("re.…") }`; `./gradlew run` starts it and `build/libs` gets the
+  `-all` fat JAR.
 
 #### Local JAR Repository
 
@@ -372,7 +386,8 @@ extra["localJarRepo"] = true
 ```
 
 When enabled, running `./gradlew build` copies the module's plain JAR (the `tasks.jar` output, which is
-also the module's published artifact) to the root `build/repo` directory.
+also the module's published artifact) to the root `build/repo` directory. A module that also applies
+`neotamia-application` exports its `-all` fat JAR there as well.
 
 ### Publishing
 
@@ -417,7 +432,8 @@ each generated repository:
      stdlib stays `compileOnly` and the POM still does not carry it;
    - an application, or a module that must ship the Kotlin runtime, uses `id("<slug>-kotlin")`;
    - a plain Java module uses `id("<slug>-java")`, and `id("<slug>-kotlin-tests")` if only its
-     tests are Kotlin.
+     tests are Kotlin;
+   - a runnable module adds `id("<slug>-application")` to get `run` and the `-all` fat JAR.
 2. Remove `extra["publish"] = true` from the modules that had it. The flag is no longer read, so
    the module would silently stop publishing: publication is now the plugin below.
 3. Apply `id("<slug>-publish")` to the modules that must be published; nothing is published
@@ -425,28 +441,25 @@ each generated repository:
 
 The library modules no longer shade anything. `copyJars` kept its behaviour, but what it copies
 changed: it takes the thin `tasks.jar` output to the root `build/repo` directory, and that directory
-is what the CI uploads as an artifact. Nothing produces a `-all` JAR any more, and `template-sync`
-removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
+is what the CI uploads as an artifact. Only an application produces a `-all` JAR, and Shadow is back
+in `gradle/libs.versions.toml`, so `template-sync` keeps its version up to date.
 
-A generated application that still needs a fat JAR adds the plugin back in its own module, with an
-explicit version since the catalog entry is gone:
+A generated application that needs a fat JAR adds the convention, next to the language one:
 
 ```kotlin
 plugins {
-    id("com.gradleup.shadow") version "9.6.1"
+    id("<slug>-kotlin")   // or id("<slug>-java")
+    id("<slug>-application")
 }
 
-tasks.shadowJar {
-    archiveClassifier.set("all")
-}
-
-// `copyJars` only copies the thin JAR: add the shaded one if it has to reach `build/repo` too.
-tasks.named<Copy>("copyJars") {
-    from(tasks.shadowJar)
+application {
+    mainClass.set("re.…")
 }
 ```
 
-Then run `./gradlew build` to confirm the project builds again.
+`<slug>-application` applies the `application` plugin and Shadow, names the fat JAR `-all`, copies
+it to `build/repo` next to the thin one, and keeps it out of any publication. Then run
+`./gradlew build` to confirm the project builds again.
 
 ### Testing
 

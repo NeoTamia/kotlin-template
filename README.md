@@ -156,6 +156,7 @@ compiles, and let the directory layout say which language the sources are in:
 ```kotlin
 plugins {
     id("neotamia-kotlin") // or neotamia-java, neotamia-kotlin-provided, neotamia-kotlin-tests
+    // id("neotamia-application") // runnable module: `run` and a fat JAR
     // id("neotamia-publish") // only if this module must be published
 }
 
@@ -167,6 +168,9 @@ extra["localJarRepo"] = true
   production code is Java and whose tests are Kotlin.
 - `neotamia-java` fails `check` when `src/main` contains a `.kt` file, because `compileJava` would
   ignore it silently. Apply `neotamia-kotlin` (or `neotamia-kotlin-provided`) to compile Kotlin.
+- A runnable module lists `neotamia-application` *after* its language convention and sets
+  `application { mainClass.set("…") }`: `./gradlew run` starts it and `build/libs` gets a
+  `-all.jar` with every runtime dependency inside.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -192,6 +196,7 @@ build-wide switch, the plugin decides what the module compiles and what it publi
 | Java with tests in Kotlin | `neotamia-kotlin-tests` |
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
+| Runnable module, on top of one of the conventions above | `neotamia-application` |
 | Any module that must be published | `neotamia-publish` |
 
 `neotamia-kotlin` declares the Kotlin stdlib as `implementation`, so it lands in the POM as a
@@ -202,6 +207,13 @@ consumer then fails with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`,
 cannot publish it by accident: `checkNoKotlinRuntime` fails `check` and every `publish*` task of the
 module when the stdlib would still reach the POM or the `.module`, and, through the aggregator of
 the root build script, every `publish*` task of the build.
+
+`neotamia-application` is the only convention that produces a fat JAR: it applies the `application`
+plugin and Shadow, names the fat JAR `<archive>-<version>-all.jar` and makes `copyJars` copy it to
+`build/repo` next to the thin one. It compiles nothing itself, so it goes next to a language
+convention and fails the build, with the plugin to add, when there is none; it also refuses
+`neotamia-kotlin-provided`, whose stdlib is `compileOnly` and would be missing from the fat JAR.
+Libraries stay thin: nothing else shades, and a published application publishes its thin JAR only.
 
 ### Publishing
 
@@ -221,7 +233,7 @@ Nothing is published by default. Apply `neotamia-publish` to the modules that mu
    declared the stdlib as `compileOnly`: a published Kotlin library keeps its behaviour with
    `<slug>-kotlin-provided`; an application, or a module that ships the runtime, uses
    `<slug>-kotlin`; `<slug>-java` for plain Java and `<slug>-kotlin-tests` if only the tests are
-   Kotlin.
+   Kotlin. A runnable module adds `<slug>-application` next to it for `run` and the fat JAR.
 2. Remove `extra["publish"] = true`: the flag is no longer read.
 3. Apply `<slug>-publish` to the modules that must be published; nothing is published otherwise.
 
