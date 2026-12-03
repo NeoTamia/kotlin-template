@@ -330,8 +330,7 @@ Never use it for an application or a standalone library: apply `neotamia-kotlin`
 The one convention that shades is `neotamia-application`, which packages the runtime of a runnable
 module: it applies the `application` plugin and Shadow, names the fat JAR `-all`, and makes
 `copyJars` copy it. It is never applied by a library convention, it takes the language convention
-from the module (the `plugins {}` block is read top to bottom, so `neotamia-kotlin` comes first), and
-it fails the build with the plugin to add when no `neotamia-java`/`neotamia-kotlin` is applied, or
+from the module (in any order in the `plugins {}` block), and it fails the build with the plugin to add when no `neotamia-java`/`neotamia-kotlin` is applied, or
 when `neotamia-kotlin-provided` is, since that stdlib is `compileOnly` and would be missing from the
 fat JAR. Should an application also be published, the publication still carries the thin JAR: the
 convention disconnects Shadow's `shadowRuntimeElements` variant from the `java` component that
@@ -370,9 +369,7 @@ extra["localJarRepo"] = true
   `neotamia-java` is not enough, since `compileJava` ignores `.kt` files.
 - A Java module whose tests are Kotlin applies `neotamia-kotlin-tests` and puts them in
   `src/test/kotlin`.
-- A runnable module lists `neotamia-application` after its language convention and sets
-  `application { mainClass.set("re.…") }`; `./gradlew run` starts it and `build/libs` gets the
-  `-all` fat JAR.
+- A runnable module adds `neotamia-application` and sets `application { mainClass.set("re.…") }`.
 
 #### Local JAR Repository
 
@@ -457,9 +454,9 @@ application {
 }
 ```
 
-`<slug>-application` applies the `application` plugin and Shadow, names the fat JAR `-all`, copies
-it to `build/repo` next to the thin one, and keeps it out of any publication. Then run
-`./gradlew build` to confirm the project builds again.
+Shadow is now on the `buildSrc` classpath, so a module that still applies it directly must drop the
+version: `id("com.gradleup.shadow") version "…"` fails with "plugin is already on the classpath".
+Then run `./gradlew build` to confirm the project builds again.
 
 ### Testing
 
