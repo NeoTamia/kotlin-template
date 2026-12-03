@@ -36,8 +36,8 @@ class KotlinRuntimeLeaksTest {
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <project xmlns="http://maven.apache.org/POM/4.0.0">
-                  <groupId>re.neotamia.javatemplate.core</groupId>
-                  <artifactId>java-template-core</artifactId>
+                  <groupId>re.neotamia.kotlintemplate.core</groupId>
+                  <artifactId>kotlin-template-core</artifactId>
                   <dependencyManagement>
                     <dependencies>
                       <dependency>

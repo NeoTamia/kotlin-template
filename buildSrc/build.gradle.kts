@@ -12,6 +12,9 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinGradlePlugin)
+    // Only `<prefix>-application` applies it: libraries stay thin JARs, so the plugin has to be on
+    // the build logic classpath but is never applied by a library convention.
+    implementation(libs.shadowGradlePlugin)
     implementation(libs.spotlessGradlePlugin)
     implementation(libs.versionCheckerGradlePlugin)
 
