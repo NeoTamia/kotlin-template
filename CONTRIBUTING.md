@@ -389,8 +389,7 @@ also the module's published artifact) to the root `build/repo` directory. A modu
 ### Publishing
 
 Publishing is opt-in and nothing is published by default: with no opt-in there is no `publish`
-task at all, so Gradle fails on its own with `Task 'publish' not found`. The build only adds a
-message on top of that, explaining the convention. To make a module publishable, apply
+task at all, so Gradle fails with `Task 'publish' not found`. To make a module publishable, apply
 `neotamia-publish` next to its language convention:
 
 ```kotlin
@@ -406,8 +405,7 @@ Then run the `publish` task:
 ./gradlew publish -Drepository.name=snapshots
 ```
 
-Running a publish task while no module applies `neotamia-publish` fails with a message that
-explains the opt-in above. `./gradlew build` is never affected.
+`./gradlew build` is never affected.
 
 #### Publishing Configuration
 

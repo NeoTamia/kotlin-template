@@ -40,7 +40,7 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     responsibility of the final consumer (application, mod, plugin). Only `neotamia-application`
     builds a fat JAR, and it is never published.
   - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
-    running a `publish` task while no module applies it fails with an explicit message.
+    with no opt-in, `publish` fails with `Task 'publish' not found`.
   - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
     `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and `palantirJavaFormat`;
     Kotlin and the Gradle scripts (`*.gradle.kts`) get `ktlint`.
