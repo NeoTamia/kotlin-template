@@ -288,9 +288,40 @@ If you want to build the project, clone the **main** or **dev** branch
 
 The artifacts will be available in the `build/libs` and `modules/*/build/libs` directories.
 
+#### Convention Plugins
+
+Build logic lives in `buildSrc` and is split per concern. Each module picks the plugins it needs in
+its own `plugins {}` block:
+
+| Module | Plugin | Use it for |
+| --- | --- | --- |
+| Plain Java | `neotamia-java` | The shared base: coordinates, repositories, test setup, `spotless`, `copyJars`. |
+| Java with tests in Kotlin | `neotamia-kotlin-tests` | Production code stays Java, enforced by `checkNoKotlinInMain`. |
+| Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` | Applies `kotlin("jvm")` before `neotamia-java` and declares the stdlib as `implementation`, so it is published as a runtime dependency. |
+| Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` | Same Kotlin support, stdlib as `compileOnly` + `testImplementation`. |
+| — | `neotamia-publish` | An opt-in Maven publication for that module. |
+
+Language support comes from the plugin, never from autodetection: `neotamia-java` and
+`neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file.
+
+The two Kotlin conventions differ only by who provides the Kotlin runtime.
+`neotamia-kotlin-provided` is right for the extensions of a Java library, or for a Kotlin library
+running inside a loader that already ships Kotlin (Fabric, NeoForge). Used where nothing provides
+it, consumers fail with `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`; a
+`checkNoKotlinRuntime` task therefore fails `check` and every `publish*` task of the module when the
+Kotlin runtime would still be published, naming the module and the offending dependency. It is
+doubled by a build-wide gate: `<slug>-publish` makes every publication wait for the aggregator of the
+root build script, which depends on the check of every module, so a leaking module also blocks the
+publications of the others. That aggregator is what the root build script registers; keep it if you
+replace that script. It reads the
+`apiElements` / `runtimeElements` declarations, the generated POM and module metadata, and the
+resolved `runtimeClasspath`, so neither `implementation(kotlin("stdlib"))`, nor a
+`kotlin-reflect`, nor a dependency that brings the stdlib in transitively can slip through.
+Never use it for an application or a standalone library: apply `neotamia-kotlin` there.
+
 #### Local JAR Repository
 
-The project allows modules to opt-in to copying their built JARs to a common local repository (at the root `build/repo` directory).
+The project allows modules to opt-in to copying their built JAR to a common local repository (at the root `build/repo` directory).
 This is useful for testing modules in other projects locally or to export built artifacts without publishing them to a remote repository.
 
 To enable this for a module, add the following to its `build.gradle.kts`:
@@ -299,21 +330,31 @@ To enable this for a module, add the following to its `build.gradle.kts`:
 extra["localJarRepo"] = true
 ```
 
-When enabled, running `./gradlew build` will automatically copy the module's JAR to the root `build/repo` directory.
+When enabled, running `./gradlew build` copies the module's plain JAR (the `tasks.jar` output, which is
+also the module's published artifact) to the root `build/repo` directory.
 
 ### Publishing
 
-The project supports publishing to a Maven repository. To enable publishing for a module, add the following to its `build.gradle.kts`:
+Publishing is opt-in and nothing is published by default: with no opt-in there is no `publish`
+task at all, so Gradle fails on its own with `Task 'publish' not found`. The build only adds a
+message on top of that, explaining the convention. To make a module publishable, apply
+`neotamia-publish` next to its language convention:
 
 ```kotlin
-extra["publish"] = true
+plugins {
+    id("neotamia-java")   // or id("neotamia-kotlin")
+    id("neotamia-publish")
+}
 ```
 
-When enabled, you can run the `publish` task:
+Then run the `publish` task:
 
 ```bash
 ./gradlew publish -Drepository.name=snapshots
 ```
+
+Running a publish task while no module applies `neotamia-publish` fails with a message that
+explains the opt-in above. `./gradlew build` is never affected.
 
 #### Publishing Configuration
 
@@ -321,6 +362,50 @@ When enabled, you can run the `publish` task:
 - **Credentials**: The publishing task requires credentials for the `neotamia` repository. These can be provided via:
     - Gradle properties: `neotamia<RepositoryName>Username` and `neotamia<RepositoryName>Password` (e.g., `neotamiaSnapshotsUsername`).
     - Environment variables: `MAVEN_USERNAME` and `MAVEN_PASSWORD`.
+
+### Migrating a generated project
+
+`template-sync` only updates the build logic: `modules/**` and `README.md` are excluded, so a sync
+bump reaches a generated repository without the module scripts and the README that go with it. The
+build then fails with `Plugin [id: '<slug>-build'] was not found`. Three manual steps remain, in
+each generated repository:
+
+1. Replace `id("<slug>-build")` with the convention that matches the module. The old convention
+   declared the Kotlin stdlib as `compileOnly` and Kotlin as `jvmToolchain(21)`, so:
+   - a published Kotlin library keeps its behaviour with `id("<slug>-kotlin-provided")`: the
+     stdlib stays `compileOnly` and the POM still does not carry it;
+   - an application, or a module that must ship the Kotlin runtime, uses `id("<slug>-kotlin")`;
+   - a plain Java module uses `id("<slug>-java")`, and `id("<slug>-kotlin-tests")` if only its
+     tests are Kotlin.
+2. Remove `extra["publish"] = true` from the modules that had it. The flag is no longer read, so
+   the module would silently stop publishing: publication is now the plugin below.
+3. Apply `id("<slug>-publish")` to the modules that must be published; nothing is published
+   otherwise.
+
+The library modules no longer shade anything. `copyJars` kept its behaviour, but what it copies
+changed: it takes the thin `tasks.jar` output to the root `build/repo` directory, and that directory
+is what the CI uploads as an artifact. Nothing produces a `-all` JAR any more, and `template-sync`
+removes the Shadow entries from `gradle/libs.versions.toml` for the same reason.
+
+A generated application that still needs a fat JAR adds the plugin back in its own module, with an
+explicit version since the catalog entry is gone:
+
+```kotlin
+plugins {
+    id("com.gradleup.shadow") version "9.6.1"
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("all")
+}
+
+// `copyJars` only copies the thin JAR: add the shaded one if it has to reach `build/repo` too.
+tasks.named<Copy>("copyJars") {
+    from(tasks.shadowJar)
+}
+```
+
+Then run `./gradlew build` to confirm the project builds again.
 
 ### Testing
 
