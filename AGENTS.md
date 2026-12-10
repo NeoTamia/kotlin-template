@@ -3,10 +3,12 @@
 All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must follow these rules:
 
 ## Technical Context
-- **Stack**: Kotlin 2.4, Gradle, Multi-module project.
+- **Stack**: Kotlin 2.4 and Java 21, Gradle, Multi-module project.
 - **Project Structure**: 
-  - Modules are located in the `modules/` directory.
-  - Core logic resides in `modules/core`.
+  - Modules are located in the `modules/` directory. A new project starts with two example modules,
+    `modules/core` (Kotlin) and `modules/core-java` (Java): keep the one you use and delete the
+    other, directory included, since `settings.gradle.kts` includes every directory under
+    `modules/` that has a `build.gradle.kts`.
   - Build logic lives in `buildSrc` as one convention plugin per concern, chosen by each module in
     its `plugins {}` block:
     - `neotamia-java` - plain Java module (the shared base: coordinates, repositories, test setup,
@@ -22,6 +24,9 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
       build;
     - `neotamia-kotlin-tests` - module whose tests are Kotlin. Everything else stays Java, which a
       `checkNoKotlinInMain` task enforces;
+    - `neotamia-application` - runnable module, next to `neotamia-java` or `neotamia-kotlin`:
+      `application` plugin plus a Shadow `-all` fat JAR copied by `copyJars`. Fails the build without
+      a language convention or with `neotamia-kotlin-provided`;
     - `neotamia-publish` - opt-in Maven publication.
   - Kotlin is never autodetected: the language support comes from the plugin a module applies.
     `neotamia-java` and `neotamia-kotlin-tests` fail `check` when `src/main` contains a `.kt` file,
@@ -31,11 +36,11 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
   - Uses Gradle toolchains for JDK 21.
   - Modules are published as plain libraries: `tasks.jar` plus the `sources` and `javadoc` JARs
     produced by `withSourcesJar()` / `withJavadocJar()`, and `copyJars` copies the plain JAR to
-    `build/repo` for the CI. There is no shaded / fat JAR and no `shadowRuntimeElements` variant:
-    embedding or relocating dependencies is the responsibility of the final consumer (application,
-    mod, plugin).
+    `build/repo` for the CI. A library never shades: embedding or relocating dependencies is the
+    responsibility of the final consumer (application, mod, plugin). Only `neotamia-application`
+    builds a fat JAR, and it is never published.
   - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
-    running a `publish` task while no module applies it fails with an explicit message.
+    with no opt-in, `publish` fails with `Task 'publish' not found`.
   - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
     `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and `palantirJavaFormat`;
     Kotlin and the Gradle scripts (`*.gradle.kts`) get `ktlint`.
@@ -51,6 +56,8 @@ autodetection and no build-wide switch.
 | Java with tests in Kotlin | `neotamia-kotlin-tests` |
 | Kotlin application, or a JVM library that ships its runtime | `neotamia-kotlin` |
 | Kotlin extensions, or a Kotlin library for an environment that provides the stdlib | `neotamia-kotlin-provided` |
+| Runnable module, on top of a language convention | `neotamia-application` |
+| Any module that must be published | `neotamia-publish` |
 
 `neotamia-kotlin` publishes the Kotlin stdlib as a runtime dependency. `neotamia-kotlin-provided`
 declares it `compileOnly` + `testImplementation` for a module whose environment already provides it
@@ -72,13 +79,13 @@ Never apply the convention to an application or a standalone library: consumers 
      `*.gradle.kts`).
    - Always run `./gradlew spotlessApply` after any code modification.
    - Use Unix (LF) line endings.
-2. **Kotlin Best Practices**:
-   - Use `val` instead of `var` whenever possible.
-   - Provide KDoc for all public APIs.
+2. **Language Best Practices**:
+   - Java: `final` variables whenever possible, Javadoc on every public API.
+   - Kotlin: `val` instead of `var` whenever possible, KDoc on every public API.
    - Use Type-safe project accessors when referencing modules.
 3. **Testing**:
    - Use JUnit Platform for all tests.
-   - Place tests in the appropriate `src/test/kotlin` or `src/test/java` directories.
+   - Place tests in the appropriate `src/test/java` or `src/test/kotlin` directory.
    - Verify changes by running `./gradlew build` or `./gradlew test` before finalizing tasks.
 4. **Project Integrity**:
    - Do not bypass Spotless checks unless explicitly instructed.

@@ -4,8 +4,7 @@ import org.gradle.internal.extensions.stdlib.capitalized
 plugins {
     // Publishing is opt-in: a module gets a publication only when it applies this plugin. Projects
     // that are not meant to be distributed never publish anything by accident; and with no opt-in
-    // there is no `publish` task at all, so Gradle fails on its own, see the guard in the root build
-    // script which only makes that failure legible.
+    // there is no `publish` task at all, so Gradle fails with `Task 'publish' not found`.
     `maven-publish`
 }
 
