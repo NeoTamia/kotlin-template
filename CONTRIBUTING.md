@@ -448,9 +448,11 @@ the Central target is registered only when the project opts in with `-PmavenCent
 - **Signing**: every publication is signed, snapshots included, as soon as `signingInMemoryKey` is
   present and not blank; without a key nothing is signed and a `publishToMavenLocal` or a `publish`
   keeps working. An empty `ORG_GRADLE_PROJECT_signingInMemoryKey` counts as no key: CI exports the
-  secrets on every step, and an unset secret is an empty variable. The plugin's own switches
-  (`RELEASE_SIGNING_ENABLED`, `signAllPublications`, `SONATYPE_HOST`, `mavenCentralPublishing`) do
-  nothing: `neotamia-publish` applies `com.vanniktech.maven.publish.base`, which ignores them.
+  signing key to both publish steps (the Central one and the `repo.neotamia.re` one, snapshots
+  included), and an unset secret is an empty variable. The Central credentials only reach the
+  Central step. The plugin's own switches (`RELEASE_SIGNING_ENABLED`, `signAllPublications`,
+  `SONATYPE_HOST`, `mavenCentralPublishing`) do nothing: `neotamia-publish` applies
+  `com.vanniktech.maven.publish.base`, which ignores them.
 - **License**: the POM publishes `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL` from
   `buildSrc/src/main/kotlin/TemplateCoordinates.kt`. This repository is GPL-3.0; a generated project
   which keeps another license changes both constants together with its `LICENSE` file, like the other

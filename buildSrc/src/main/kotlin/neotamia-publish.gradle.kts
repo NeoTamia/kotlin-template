@@ -47,8 +47,9 @@ tasks.withType<AbstractPublishToMaven>().configureEach {
 // is the only place that passes it.
 //
 // Credentials never enable it. A developer who keeps a Central token in `~/.gradle/gradle.properties`
-// must still reach `repo.neotamia.re` only, and CI exports the org secrets as
-// `ORG_GRADLE_PROJECT_*` to every step, including the snapshot ones. Registering the target
+// must still reach `repo.neotamia.re` only. In CI, the Central credentials only reach the Central step,
+// but the signing key is exported as `ORG_GRADLE_PROJECT_*` to both publish steps, the
+// `repo.neotamia.re` one included, snapshots too. Registering the target
 // unconditionally would also put its upload in the `publish` task graph, where every project that
 // publishes to `repo.neotamia.re` only would then fail with `mavenCentralUsername not found`.
 val mavenCentral = providers.gradleProperty("mavenCentral").map { it.toBoolean() }.getOrElse(false)
