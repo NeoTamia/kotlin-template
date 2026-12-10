@@ -236,6 +236,12 @@ refuses `neotamia-kotlin-provided`, whose `compileOnly` stdlib would be missing 
 Nothing is published by default. Apply `neotamia-publish` to the modules that must be, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+A publishable module reaches `repo.neotamia.re`, and Maven Central (new Central Portal) once the
+build passes `-PmavenCentral=true`, which CI does in its tag-only Central step only. Central refuses
+snapshots and needs the `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and
+`SIGNING_PASSWORD` secrets; the POM license comes from `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL`
+in [`TemplateCoordinates.kt`](buildSrc/src/main/kotlin/TemplateCoordinates.kt).
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- MIGRATING -->
@@ -268,7 +274,7 @@ Read the [contributing guide][contributing-url] to learn how to contribute to th
 <!-- LICENSE -->
 ## License
 
-Distributed under the MIT License. See [LICENSE][license-url] for more information.
+Distributed under the GNU General Public License v3.0. See [LICENSE][license-url] for more information.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

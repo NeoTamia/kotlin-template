@@ -38,6 +38,7 @@ This document describes our development process. Following these guidelines show
        3. [Local JAR Repository](#local-jar-repository)
     6. [Publishing](#publishing)
        1. [Publishing Configuration](#publishing-configuration)
+       2. [Maven Central](#maven-central)
     7. [Migrating a generated project](#migrating-a-generated-project)
     8. [Testing](#testing)
        1. [Run tests](#run-tests)
@@ -413,6 +414,64 @@ Then run the `publish` task:
 - **Credentials**: The publishing task requires credentials for the `neotamia` repository. These can be provided via:
     - Gradle properties: `neotamia<RepositoryName>Username` and `neotamia<RepositoryName>Password` (e.g., `neotamiaSnapshotsUsername`).
     - Environment variables: `MAVEN_USERNAME` and `MAVEN_PASSWORD`.
+
+#### Maven Central
+
+`neotamia-publish` also publishes to [Maven Central](https://central.sonatype.com/) through the new
+Central Portal, next to `repo.neotamia.re`. Nothing changes for the projects that do not ask for it:
+the Central target is registered only when the project opts in with `-PmavenCentral=true`.
+
+```bash
+./gradlew publishToMavenLocal                        # check the artifacts, no credentials needed
+./gradlew publishToMavenCentral -PmavenCentral=true  # upload, the deployment is released automatically
+```
+
+- **Opt-in**: `-PmavenCentral=true` on the command line, nothing else. Do not put `mavenCentral` in
+  `gradle.properties`: every build of the project would then carry it, including the CI snapshots,
+  which Central must never receive. CI passes the flag in its Central step only, a tag-only step that
+  runs before the `repo.neotamia.re` publish. Until the flag is set, `publishToMavenCentral` does not
+  exist and `publish` only reaches `repo.neotamia.re`. Credentials never enable Central on their own:
+  a token in `~/.gradle/gradle.properties` cannot turn a local `publish` into a Central upload.
+- **Releases only**: with `-PmavenCentral=true`, a version ending in `-SNAPSHOT` fails the build with
+  the module path and the version, instead of being staged for the Central snapshot repository.
+- **Credentials**: user token and signing key, as Gradle properties or `ORG_GRADLE_PROJECT_*`
+  environment variables. The organisation provides them as the `MAVEN_CENTRAL_USERNAME`,
+  `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD` secrets:
+
+  | Property | Environment variable | Secret |
+  | --- | --- | --- |
+  | `mavenCentralUsername` | `ORG_GRADLE_PROJECT_mavenCentralUsername` | `MAVEN_CENTRAL_USERNAME` |
+  | `mavenCentralPassword` | `ORG_GRADLE_PROJECT_mavenCentralPassword` | `MAVEN_CENTRAL_PASSWORD` |
+  | `signingInMemoryKey` | `ORG_GRADLE_PROJECT_signingInMemoryKey` | `SIGNING_KEY` (armored private key) |
+  | `signingInMemoryKeyPassword` | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | `SIGNING_PASSWORD` |
+
+- **Signing**: every publication is signed, snapshots included, as soon as `signingInMemoryKey` is
+  present and not blank; without a key nothing is signed and a `publishToMavenLocal` or a `publish`
+  keeps working. An empty `ORG_GRADLE_PROJECT_signingInMemoryKey` counts as no key: CI exports the
+  signing key to both publish steps (the Central one and the `repo.neotamia.re` one, snapshots
+  included), and an unset secret is an empty variable. The Central credentials only reach the
+  Central step. The plugin's own switches (`RELEASE_SIGNING_ENABLED`, `signAllPublications`,
+  `SONATYPE_HOST`, `mavenCentralPublishing`) do nothing: `neotamia-publish` applies
+  `com.vanniktech.maven.publish.base`, which ignores them.
+- **License**: the POM publishes `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL` from
+  `buildSrc/src/main/kotlin/TemplateCoordinates.kt`. This repository is GPL-3.0; a generated project
+  which keeps another license changes both constants together with its `LICENSE` file, like the other
+  template constants. `template-sync` merges `TemplateCoordinates.kt` (`three_way` in
+  `.github/template-sync.yml`), and the sync that first brings the two constants brings them with the
+  GPL-3.0 values: a project under another license checks `TEMPLATE_LICENSE_*` in every sync PR
+  before merging it. A Central release is immutable, so a wrong license in its POM stays there.
+- **CI of a generated repository**: `.github/workflows/**` is excluded from `template-sync`
+  (`exclude` in `.github/template-sync.yml`), so a generated repository never receives the
+  `maven-central:` line of `.github/workflows/build.yml`. Add it to its own `build.yml` by hand, with
+  `publish` and `release` (see the comments in this repository's `build.yml`) and `secrets: inherit`,
+  and pin a `NeoTamia/actions` revision whose `jvm-build-and-publish.yml` has the `maven-central`
+  input. Then set the `MAVEN_CENTRAL` Actions variable to `true`.
+- **Gate**: the tasks that stage the Central bundle (`publishMavenPublicationToMavenCentralRepository`)
+  wait for `checkNoKotlinRuntime` like the `repo.neotamia.re` ones, and the plugin uploads the bundle
+  only at the end of a build where no task failed, so a leaking module cannot reach Central either.
+- **No Java, no publication**: the publication is created when the `java` plugin shows up, like the
+  `repo.neotamia.re` repository, so a module that applies `neotamia-publish` alone (`java-platform`, an
+  aggregator) gets no publication and no `publish` task at all.
 
 ### Migrating a generated project
 
