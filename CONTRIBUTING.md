@@ -455,9 +455,9 @@ the Central target is registered only when the project opts in with `-PmavenCent
   `buildSrc/src/main/kotlin/TemplateCoordinates.kt`. This repository is GPL-3.0; a generated project
   which keeps another license changes both constants together with its `LICENSE` file, like the other
   template constants.
-- **Gate**: every Central task (`prepareMavenCentralPublishing`,
-  `publishMavenPublicationToMavenCentralRepository`, ...) waits for `checkNoKotlinRuntime` like the
-  `repo.neotamia.re` ones, so a leaking module cannot reach Central either.
+- **Gate**: the tasks that stage the Central bundle (`publishMavenPublicationToMavenCentralRepository`)
+  wait for `checkNoKotlinRuntime` like the `repo.neotamia.re` ones, and the plugin uploads the bundle
+  only at the end of a build where no task failed, so a leaking module cannot reach Central either.
 - **No Java, no publication**: the publication is created when the `java` plugin shows up, like the
   `repo.neotamia.re` repository, so a module that applies `neotamia-publish` alone (`java-platform`, an
   aggregator) gets no publication and no `publish` task at all.

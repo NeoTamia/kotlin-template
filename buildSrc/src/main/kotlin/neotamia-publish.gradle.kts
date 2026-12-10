@@ -33,22 +33,12 @@ import org.gradle.internal.extensions.stdlib.capitalized
 val buildWideKotlinRuntimeCheck =
     rootProject.tasks.matching { task -> task.name == "checkNoKotlinRuntime" }
 
+// That covers Maven Central too: its `...ToMavenCentralRepository` tasks only stage the artifacts into
+// `build/publishing/mavenCentral` and are `AbstractPublishToMaven` tasks, and the plugin uploads the
+// bundle once the build is over, only when no task of the build failed. The other Central tasks
+// (`prepareMavenCentralPublishing`, `enableAutomaticMavenCentralPublishing`) only record what to
+// upload, so a failing check still means nothing reaches Central.
 tasks.withType<AbstractPublishToMaven>().configureEach {
-    dependsOn(buildWideKotlinRuntimeCheck)
-}
-
-// The Central upload is not an `AbstractPublishToMaven` alone: the artifacts are staged into
-// `build/publishing/mavenCentral` by the `...ToMavenCentralRepository` tasks (gated above), and
-// `prepareMavenCentralPublishing` collects them while `enableAutomaticMavenCentralPublishing`
-// releases the deployment at the end of the build. Both are gated by name, and so are the two
-// lifecycle tasks that call them, so no path to Central skips the check.
-// `matching {}` and not `named()`: those tasks only exist when the project publishes to Central.
-tasks.matching { task ->
-    task.name == "prepareMavenCentralPublishing" ||
-        task.name == "enableAutomaticMavenCentralPublishing" ||
-        task.name == "publishToMavenCentral" ||
-        task.name == "publishAndReleaseToMavenCentral"
-}.configureEach {
     dependsOn(buildWideKotlinRuntimeCheck)
 }
 
