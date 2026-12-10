@@ -454,7 +454,16 @@ the Central target is registered only when the project opts in with `-PmavenCent
 - **License**: the POM publishes `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL` from
   `buildSrc/src/main/kotlin/TemplateCoordinates.kt`. This repository is GPL-3.0; a generated project
   which keeps another license changes both constants together with its `LICENSE` file, like the other
-  template constants.
+  template constants. `template-sync` merges `TemplateCoordinates.kt` (`three_way` in
+  `.github/template-sync.yml`), and the sync that first brings the two constants brings them with the
+  GPL-3.0 values: a project under another license checks `TEMPLATE_LICENSE_*` in every sync PR
+  before merging it. A Central release is immutable, so a wrong license in its POM stays there.
+- **CI of a generated repository**: `.github/workflows/**` is excluded from `template-sync`
+  (`exclude` in `.github/template-sync.yml`), so a generated repository never receives the
+  `maven-central:` line of `.github/workflows/build.yml`. Add it to its own `build.yml` by hand, with
+  `publish` and `release` (see the comments in this repository's `build.yml`) and `secrets: inherit`,
+  and pin a `NeoTamia/actions` revision whose `jvm-build-and-publish.yml` has the `maven-central`
+  input. Then set the `MAVEN_CENTRAL` Actions variable to `true`.
 - **Gate**: the tasks that stage the Central bundle (`publishMavenPublicationToMavenCentralRepository`)
   wait for `checkNoKotlinRuntime` like the `repo.neotamia.re` ones, and the plugin uploads the bundle
   only at the end of a build where no task failed, so a leaking module cannot reach Central either.
