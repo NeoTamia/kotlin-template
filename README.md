@@ -172,6 +172,26 @@ extra["localJarRepo"] = true
   `application { mainClass.set("…") }`: `./gradlew run` starts it and `build/libs` gets a
   `-all.jar` with every runtime dependency inside.
 
+For example, to make `modules/core` runnable:
+
+```kotlin
+plugins {
+    id("neotamia-kotlin")
+    id("neotamia-application")
+}
+
+application {
+    // A top-level `fun main()` in `Main.kt` compiles to the class `MainKt`, not `Main`.
+    // For a Java module, give the class that declares `main`, e.g. "re.neotamia.kotlintemplate.corejava.Main".
+    mainClass.set("re.neotamia.kotlintemplate.core.MainKt")
+}
+
+extra["localJarRepo"] = true
+```
+
+Then `./gradlew :modules:core:run` starts it, and `./gradlew :modules:core:shadowJar` writes
+`modules/core/build/libs/kotlin-template-core-<version>-all.jar`, which runs with `java -jar`.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- Build -->
