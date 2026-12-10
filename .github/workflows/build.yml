@@ -53,11 +53,13 @@ jobs:
       # `-Drepository.name=snapshots` into `-Drepository.name=releases`.
       # release: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release == 'true' }}
       # Maven Central is a separate step of the workflow, not a second target of the publish step: it
-      # runs only on tags, before the `repo.neotamia.re` publish, as
-      # `./gradlew publishAndReleaseToMavenCentral -PmavenCentral=true`. It is off unless the
-      # repository sets the `MAVEN_CENTRAL` Actions variable to `true`; the workflow then exports the
-      # MAVEN_CENTRAL_* and SIGNING_* secrets, which `<slug>-publish` needs to sign and upload the
-      # release (`secrets: inherit` below). The plain publish step gets the signing key too, but never
-      # `-PmavenCentral=true`, so it cannot reach Central.
+      # runs before the `repo.neotamia.re` publish, as
+      # `./gradlew publishAndReleaseToMavenCentral -PmavenCentral=true`, and only when all of these
+      # hold: `publish: true`, `release: true`, `maven-central: true` (the repository sets the
+      # `MAVEN_CENTRAL` Actions variable to `true`) and a tag ref. With `publish: false` above it never
+      # runs, whatever `MAVEN_CENTRAL` says. That step alone gets the MAVEN_CENTRAL_* secrets, plus the
+      # SIGNING_* ones that `<slug>-publish` needs to sign the release (`secrets: inherit` below). The
+      # plain publish step gets the signing key too, but never `-PmavenCentral=true`, so it cannot
+      # reach Central.
       maven-central: ${{ vars.MAVEN_CENTRAL == 'true' }}
     secrets: inherit
