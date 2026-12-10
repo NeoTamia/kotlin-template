@@ -237,10 +237,10 @@ Nothing is published by default. Apply `neotamia-publish` to the modules that mu
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 A publishable module reaches `repo.neotamia.re`, and Maven Central (new Central Portal) once the
-project opts in with `-PmavenCentral=true`, or, in CI, the `MAVEN_CENTRAL` Actions variable. Central
-needs the `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD`
-secrets; the POM license comes from `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL` in
-[`TemplateCoordinates.kt`](buildSrc/src/main/kotlin/TemplateCoordinates.kt).
+build passes `-PmavenCentral=true`, which CI does in its tag-only Central step only. Central refuses
+snapshots and needs the `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and
+`SIGNING_PASSWORD` secrets; the POM license comes from `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL`
+in [`TemplateCoordinates.kt`](buildSrc/src/main/kotlin/TemplateCoordinates.kt).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
