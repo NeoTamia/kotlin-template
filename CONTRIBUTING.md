@@ -38,6 +38,7 @@ This document describes our development process. Following these guidelines show
        3. [Local JAR Repository](#local-jar-repository)
     6. [Publishing](#publishing)
        1. [Publishing Configuration](#publishing-configuration)
+       2. [Maven Central](#maven-central)
     7. [Migrating a generated project](#migrating-a-generated-project)
     8. [Testing](#testing)
        1. [Run tests](#run-tests)
@@ -413,6 +414,44 @@ Then run the `publish` task:
 - **Credentials**: The publishing task requires credentials for the `neotamia` repository. These can be provided via:
     - Gradle properties: `neotamia<RepositoryName>Username` and `neotamia<RepositoryName>Password` (e.g., `neotamiaSnapshotsUsername`).
     - Environment variables: `MAVEN_USERNAME` and `MAVEN_PASSWORD`.
+
+#### Maven Central
+
+`neotamia-publish` also publishes to [Maven Central](https://central.sonatype.com/) through the new
+Central Portal, next to `repo.neotamia.re`. Nothing changes for the projects that do not ask for it:
+the Central target is registered only when the project opts in, either with the `mavenCentral` Gradle
+property or by providing a Central user token.
+
+```bash
+./gradlew publishToMavenLocal                        # check the artifacts, no credentials needed
+./gradlew publishToMavenCentral -PmavenCentral=true  # upload, the deployment is released automatically
+```
+
+- **Opt-in**: `-PmavenCentral=true` (or a `mavenCentral` property in `gradle.properties`). CI does it
+  through the `MAVEN_CENTRAL` Actions variable, which `build.yml` forwards as the `maven-central`
+  input of the shared publish workflow. Until it is `true`, `publishToMavenCentral` does not exist and
+  `publish` only reaches `repo.neotamia.re`.
+- **Credentials**: user token and signing key, as Gradle properties or `ORG_GRADLE_PROJECT_*`
+  environment variables. The organisation provides them as the `MAVEN_CENTRAL_USERNAME`,
+  `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD` secrets:
+
+  | Property | Environment variable | Secret |
+  | --- | --- | --- |
+  | `mavenCentralUsername` | `ORG_GRADLE_PROJECT_mavenCentralUsername` | `MAVEN_CENTRAL_USERNAME` |
+  | `mavenCentralPassword` | `ORG_GRADLE_PROJECT_mavenCentralPassword` | `MAVEN_CENTRAL_PASSWORD` |
+  | `signingInMemoryKey` | `ORG_GRADLE_PROJECT_signingInMemoryKey` | `SIGNING_KEY` (armored private key) |
+  | `signingInMemoryKeyPassword` | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | `SIGNING_PASSWORD` |
+
+- **Signing**: only configured when `signingInMemoryKey` is present, so a `publishToMavenLocal` or a
+  `publish` without any credential keeps working. A `-SNAPSHOT` version is uploaded to the Central
+  snapshot repository and is not signed.
+- **License**: the POM publishes `TEMPLATE_LICENSE_NAME`/`TEMPLATE_LICENSE_URL` from
+  `buildSrc/src/main/kotlin/TemplateCoordinates.kt`. This repository is GPL-3.0; a generated project
+  which keeps another license changes both constants together with its `LICENSE` file, like the other
+  template constants.
+- **Gate**: every Central task (`prepareMavenCentralPublishing`,
+  `publishMavenPublicationToMavenCentralRepository`, ...) waits for `checkNoKotlinRuntime` like the
+  `repo.neotamia.re` ones, so a leaking module cannot reach Central either.
 
 ### Migrating a generated project
 
