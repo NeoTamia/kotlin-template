@@ -50,6 +50,13 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     line. The same file imports in an Eclipse IDE, and the editor does not fight it: `.editorconfig`
     turns its own Javadoc formatting off and sets its import thresholds to 999, so it never turns a
     list of imports into a wildcard that the check would then have to expand.
+  - `check` is the gate, and it carries the modernisation too: it runs the format check of Spotless,
+    `rewriteDryRun` and the tests. A red `rewriteDryRun` is a patch `UpgradeToJava21` would apply,
+    written to `build/reports/rewrite/rewrite.patch` -- a cast replaced by a pattern variable,
+    `get(0)` by `getFirst()`, an `instanceof` chain by a `switch`. Fix it with `./gradlew rewriteRun`,
+    which writes the code, then `./gradlew spotlessApply`, which writes the layout `rewriteRun` leaves
+    behind. Only `modules/core-java` carries the OpenRewrite plugin: a Kotlin module has no Java source
+    to migrate.
 
 ## Module Conventions
 
