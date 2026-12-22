@@ -42,8 +42,14 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
   - Nothing is published by default. A module publishes only when it applies `neotamia-publish`;
     with no opt-in, `publish` fails with `Task 'publish' not found`.
   - Spotless, on Unix line endings, with the steps that are actually configured: Java gets
-    `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and `palantirJavaFormat`;
+    `removeUnusedImports`, then `cleanthat`, `formatAnnotations` and the Eclipse formatter;
     Kotlin and the Gradle scripts (`*.gradle.kts`) get `ktlint`.
+    `eclipse()` reads `config/eclipse-formatter.xml`, a formatter profile carrying the values of
+    `.editorconfig` Eclipse does not read by itself (160 columns for the code and the comments, a
+    4-space indent, an 8-space continuation) and the wrapping of what the sources write on one
+    line. The same file imports in an Eclipse IDE, and the editor does not fight it: `.editorconfig`
+    turns its own Javadoc formatting off and sets its import thresholds to 999, so it never turns a
+    list of imports into a wildcard that the check would then have to expand.
 
 ## Module Conventions
 
@@ -75,8 +81,8 @@ Never apply the convention to an application or a standalone library: consumers 
 ## Development Rules
 1. **Code Style**: 
    - Strictly follow the styles enforced by Spotless (`removeUnusedImports`, `cleanthat`,
-     `formatAnnotations` and `palantirJavaFormat` for Java, `ktlint` for Kotlin and
-     `*.gradle.kts`).
+     `formatAnnotations` and the Eclipse profile of `config/eclipse-formatter.xml` for Java,
+     `ktlint` for Kotlin and `*.gradle.kts`).
    - Always run `./gradlew spotlessApply` after any code modification.
    - Use Unix (LF) line endings.
 2. **Language Best Practices**:

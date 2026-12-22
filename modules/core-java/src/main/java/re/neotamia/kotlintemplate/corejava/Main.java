@@ -2,7 +2,8 @@ package re.neotamia.kotlintemplate.corejava;
 
 /** Entry point of the Java example module: it only prints a greeting. */
 public class Main {
-    private Main() {}
+    private Main() {
+    }
 
     /**
      * Runs the example.
