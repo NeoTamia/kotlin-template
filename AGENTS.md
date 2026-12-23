@@ -57,11 +57,13 @@ All AI agents (Claude, Gemini, Codex, Junie, etc.) working on this project must 
     which writes the code, then `./gradlew spotlessApply`, which writes the layout `rewriteRun` leaves
     behind. Only `modules/core-java` carries the OpenRewrite plugin: a Kotlin module has no Java source
     to migrate.
-  - The git hooks are a setting of the clone, not of the repository, and no build writes that setting:
-    a fresh clone installs them once with `git config --local core.hooksPath .githooks`. The value is
-    relative on purpose, so each worktree runs the hook of its own branch instead of the one of the
-    clone it borrows. `.githooks/pre-push` runs `./gradlew --quiet check`, the same gate as the build,
-    so a push cannot slip past a red one.
+  - The git hooks are a setting of the clone, not of the repository, so no build writes that setting:
+    a fresh clone runs `./gradlew installGitHooks` once. Nothing else ever wires it. The task refuses
+    a work tree whose root is not this build (a vendored copy, an `includeBuild`) and fails rather
+    than replace another `core.hooksPath`, unless `-Pforce` is given. The value is relative on
+    purpose, so each worktree runs the hook of its own branch instead of the one of the clone it
+    borrows. `.githooks/pre-push` runs `./gradlew --quiet check`, the same gate as the build, so a
+    push cannot slip past a red one.
 
 ## Module Conventions
 
