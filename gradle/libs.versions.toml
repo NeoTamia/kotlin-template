@@ -11,7 +11,7 @@ versionsChecker = "0.67.0"
 # The plugin 7.40 and later pin a `rewrite-bom:8.91.0` that Maven Central never received (404, and
 # the BOM stops at 8.90.4), so this is the newest plugin that resolves. The recipe it runs is
 # pinned by `<prefix>-java`, which owns the gate.
-openRewrite = "7.38.0"
+openRewrite = "7.41.0"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
